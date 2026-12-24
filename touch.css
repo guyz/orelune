@@ -5,7 +5,7 @@ html.side{--w:1dvh;--h:1dvw;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area
 html.side body{position:fixed;left:0;top:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg)}
 html.small{font-size:calc(clamp(11px,var(--h)*3,14px)*var(--ts,1))}
 /* ---------- the thumbs. --t is one point on a phone and a little more on a tablet ---------- */
-body.touch{--t:clamp(.86px,var(--h)*.25,1.16px);--er:max(12px,var(--sl) - 26px,var(--sr) - 26px);--el:var(--er);--et:max(11px,var(--st),var(--sb) - 9px);--eb:var(--et)}html.tab body.touch{--er:max(16px,var(--st),var(--sb));--et:var(--er)}
+body.touch{--t:clamp(.86px,var(--h)*.25,1.16px);--er:max(12px,var(--sl) - 26px,var(--sr) - 26px);--el:var(--er);--et:max(11px,var(--st),var(--sb) - 9px);--eb:var(--et)}html.tab body.touch{--er:max(16px,var(--st),var(--sb));--et:var(--er)}html.bars body.touch{--er:max(12px,var(--sl) - 6px,var(--sr) - 6px)}
 /* one margin left and right and one above and below: the portrait stands over the pad, the map over the attack button, and pad, roll and attack share the lowest line */
 .tb,.tring,.tline{display:none}
 .touch .hot{left:0;right:0;top:0;bottom:0;transform:none;padding:0;display:block}.touch .hot .rail,.touch .slot .ks,.touch .echo .ks,.touch .echo kbd,.touch .echo .turn,.touch .prompt .ks,.touch .finmark .ks,.touch .finmark kbd,.touch #dlg .next .ks,.touch .where .ks,.touch .slot.arm .turn{display:none}
