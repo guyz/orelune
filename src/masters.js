@@ -79,6 +79,7 @@ class Masters {
   dress(id, q, K) {
     const G = this.G, at = AT[id], [x, y] = at.hatch, m = MASTERS[id], z = K.hz = this.zof(at.zone, at.hatch); K.put('m_hatch', x, y, { z }); for (const s of [-1, 1]) { K.block(x + s * .5, y + .2, .72); for (const v of [-.55, .4]) K.block(x + s * 1.9, y + v, .62); } if (id === 'breaker') this.hammer(K, this.tale(id, '_2')?.state === 'done' ? 0 : 5); K.bare = [[x, y, 2.62, 1.32]]; if (this.tale(id, '_2')?.state !== 'taken' && at.post) this.pole(K, id);
     if (!G.save.own.includes(m.pay) && G.armory) { const [rx, ry] = at.rack, rz = this.zof(at.zone, at.rack), g = G.armory.figure(m.pay), len = { staff: 2.3, bow: 1.7, chain: 1.3, great: 2.1 }[WEAPON[m.pay].kind] || 1.5; K.put('m_rack', rx, ry, { z: rz, s: 1.15, r: .5 }); K.bare.push([rx, ry, .85, .55]); g.scale.setScalar(1.6); g.position.set(rx, ry + .02, rz + len * .5 + .12); g.rotation.set(-.16, 0, 0); K.root.add(g); K.arm = g; }
+    const f = G.W.places[at.zone]?.f; if (f?.nav) { f.grid(); f.ways?.clear(); } // the arrow leads round it
   }
   pole(K, id) { const a = AT[id]; K.put('m_post', ...a.post, { z: this.zof(a.zone, a.post), r: .3 }); }
   // no grass and no flower grows through what stands here. Grass comes and goes in pieces while the hero walks, and cut grass grows again, so this looks again now and then

@@ -82,7 +82,7 @@ export class Echo {
   }
   near(c, r) { return this.G.foes.filter(f => !f.dead && !f.ally && (!f.hidden || this.held.has(f)) && Math.abs(f.a.pos.z - c.z) < 2.6 && Math.hypot(f.a.pos.x - c.x, f.a.pos.y - c.y) < r + f.a.r); }
   // one blow of a great spell. from: where it pushes away from
-  blow(f, k, from, kb = 3, poise = 3, spare = 0) { const G = this.G, was = f.hp, big = 1e6; if (f.dead) return; if (spare) f.hp += big; if (f.guard > 0) f.guard = Math.min(f.guard, .02); this.own++; const F1 = G.first, nb = G.ui.number, tot = f.eTot && f.eTot.s === this.show ? f.eTot : f.eTot = { s: this.show, n: 0, d: null };
+  blow(f, k, from, kb = 3, poise = 3, spare = 0) { const G = this.G, was = f.hp, big = 1e6; if (f.dead) return; if (spare) f.hp += big; if (f.guard > 0) f.guard = Math.min(f.guard, .02); this.own++; const F1 = G.first, nb = G.ui.number, tot = f.eTot && f.eTot.s === this.show ? f.eTot : f.eTot = { s: this.show, n: 0, d: null, hp: was }; if (f.D.boss) k *= Math.max(.04, Math.min(1, (.4 - (tot.hp - was) / f.max) / .15)); // one great spell takes about 40 percent of a boss at the most. On a stunned one it took two thirds, and the rest of the fight was never seen
     let up = 0; for (const o of G.foes) { if (o === f) break; if (o.eTot?.s === this.show && Math.abs(o.a.pos.x - f.a.pos.x) < 1.7 && Math.abs(o.a.pos.y - f.a.pos.y) < 1.1) up += .72; }
     G.ui.number = function (at, v, c, ...q) { // one entry for each foe: it keeps its place, and its value grows with every blow of the spell
       if (!(+v > 0)) return nb.call(this, at, v, c, ...q); at = { x: at.x, y: at.y, z: at.z + up }; tot.n += +v; const L = this.nums, d = tot.d, crit = c === 'crit'; if (F1) F1.mute = 1;

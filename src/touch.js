@@ -1,6 +1,6 @@
 // Fingers instead of keys. The left thumb walks, anywhere on the left half. Under the right thumb lie the attack, the roll and the skills she carries.
 // Nothing else stays on the screen: the flask comes when she is hurt, the tea when the lantern runs low, the great spell when it is ready, and one button says what can be done here. The rest waits behind the menu button.
-import { coarse, inside } from './side.js';
+import { coarse, inside, SIDE } from './side.js';
 import { icon } from './icons.js';
 import { skin } from './skin.js';
 import { SIGN } from './teach.js';
@@ -13,7 +13,7 @@ const press = code => { for (const type of ['keydown', 'keyup']) dispatchEvent(n
 const RIDE = { land: 1, rise: 1, fen: 1, flats: 1, night: 1 }, WORD = [[/^talk/i, 'Talk'], [/^(open|unlock)/i, 'Open'], [/^(read|look)/i, 'Look'], [/^(light|kindle)/i, 'Light'], [/^(go|enter|climb|step|leave|return|down|up)\b/i, 'Go'], [/^(take|pick|gather)/i, 'Take'], [/^(ring|strike)/i, 'Ring'], [/^(throw|hook)/i, 'Hook'], [/^(rest|sit|sleep)/i, 'Rest'], [/^(knock)/i, 'Knock'], [/^(fish)/i, 'Fish'], [/^(buy|shop|trade)/i, 'Trade']];
 export class Touch {
   constructor(G, ui, snd, again) {
-    this.G = G; this.ui = ui; this.snd = snd; this.again = again; this.on = false; this.f = new Map(); this.x = this.y = 0; this.run = 0; this.far = 0; this.last = -1e9; this.walked = +(localStorage.getItem(KNOWN) || 0); this.look = 0;
+    this.G = G; this.ui = ui; this.snd = snd; this.again = again; this.on = false; this.f = new Map(); this.x = this.y = 0; this.run = 0; this.far = 0; this.last = -1e9; this.walked = 0; try { this.walked = +(localStorage.getItem(KNOWN) || 0); } catch { /* storage is blocked */ } this.look = 0;
     const hud = $('#hud'), B = this.b = {}, S = ui.slots, own = (n, g) => { const d = el(`tb tb-${n} away`, `${g}<span></span>`); hud.append(d); skin(d, 'pane', { out: 1 }); B[n] = d; return d; };
     B.attack = S.attack.d; B.roll = S.roll.d; for (let i = 0; i < 4; i++) B['s' + i] = S[i].d; B.flask = S.flask.d; B.tea = S.tea.d; own('use', SIGN.hand); own('ram', SIGN.ram); own('guard', SIGN.guard); own('arm', icon('staff')); own('menu', SIGN.menu);
     this.ring = el('tring', '<i></i>'); this.knob = this.ring.firstChild; this.line = el('tline off', '<i></i>'); hud.append(this.ring, this.line);
@@ -29,6 +29,7 @@ export class Touch {
   find(x, y) { let b = '', m = 1e9; for (const n in this.b) { const d = this.b[n]; if (!this.shown(d)) continue; const r = d.getBoundingClientRect(), q = hyp(x - r.x - r.width / 2, y - r.y - r.height / 2); if (q < r.width / 2 + 13 && q < m) { m = q; b = n; } } const e = this.G.echo?.ui?.e; if (e && this.shown(e) && e.classList.contains('full')) { const r = e.getBoundingClientRect(), q = hyp(x - r.x - r.width / 2, y - r.y - r.height / 2); if (q < r.width / 2 + 13 && q < m) b = 'great'; } return b; }
   over(q, x, y, more = 0) { const e = $(q), r = e?.getBoundingClientRect(); return !!r?.width && !e.classList.contains('off') && getComputedStyle(e).opacity > .3 && x > r.x - more && x < r.x + r.width + more && y > r.y - more && y < r.y + r.height + more; }
   start(e) {
+    { const T = SIDE.on && e.target.closest?.('.tales'), t = e.targetTouches[0]; this.row = T && t ? { e: T, x: inside(t.clientX, t.clientY)[0], s: T.scrollLeft } : null; }
     this.at = e.timeStamp; this.last = performance.now(); if (!this.on) this.ui.hand(2); const G = this.G, u = this.ui, view = e.target?.id === 'view' || e.target === document.body || e.target === document.documentElement;
     if (!this.live()) { this.free(); if (!view) return; if (G.film) { e.preventDefault(); const t = e.changedTouches[0], [x, y] = inside(t.clientX, t.clientY); if (this.over('#film .skip', x, y, 18) && document.body.classList.contains('askskip')) { document.body.classList.remove('askskip'); this.skipT = 0; G.cut(G.film); } else { this.skipT = 3.2; document.body.classList.add('askskip'); } } else if (u.talking && !$('.opts')?.children.length) { e.preventDefault(); u.next(); } else if (G.rites?.show) press('Space'); return; }
     if (e.target.closest?.('.fan .one')) return; e.preventDefault(); for (const t of e.changedTouches) this.down(t.identifier, ...inside(t.clientX, t.clientY));
@@ -40,6 +41,8 @@ export class Touch {
     if (!f.tap && x < innerWidth * .42 && ![...this.f.values()].some(q => q.k === 'stick')) { f.k = 'stick'; this.steer(f); } else f.k = 'free';
   }
   move(e) {
+    const i = e.target; if (SIDE.on && i.type === 'range') { const r = i.getBoundingClientRect(), t = e.targetTouches[0]; if (t) { i.value = +i.min + (i.max - i.min) * (inside(t.clientX, t.clientY)[0] - r.x) / r.width; i.oninput?.(); } return; } // the browser does not know that a slider of the turned page lies on its side
+    if (this.row) { const t = e.targetTouches[0], R = this.row; if (t) R.e.scrollLeft = R.s + R.x - inside(t.clientX, t.clientY)[0]; return; } // nor does it slide a row of cards there
     if (!this.f.size) return; e.preventDefault(); this.last = performance.now(); for (const t of e.changedTouches) { const f = this.f.get(t.identifier); if (!f) continue; [f.x, f.y] = inside(t.clientX, t.clientY); if (f.k === 'free' && f.x0 < innerWidth * .42 && hyp(f.x - f.x0, f.y - f.y0) > 16 && ![...this.f.values()].some(q => q.k === 'stick')) { f.k = 'stick'; f.tap = null; } if (f.k === 'stick') this.steer(f); }
     const L = [...this.f.values()].filter(f => f.k === 'free'); if (L.length === 2) { const d = hyp(L[0].x - L[1].x, L[0].y - L[1].y); for (const f of L) f.pinch = 1; if (this.pinch) this.G.zoomT = clamp(this.G.zoomT * this.pinch / Math.max(20, d), 7.5, 16); this.pinch = d; } else this.pinch = 0;
   }
@@ -90,6 +93,6 @@ export class Touch {
     const belt = u.belt?.() || s.arms || []; set('arm', belt.length > 1); if (belt.length > 1) { const id = belt[(belt.indexOf(G.arm) + 1) % belt.length]; if (this.next !== id) { this.next = id; B.arm.querySelector('svg').outerHTML = icon(id); } }
     set('use', fin || !!n); const w = fin ? 'Finish' : n ? WORD.find(q => q[0].test(n.label || ''))?.[1] || (n.label || '').split(' ')[0].slice(0, 9) || 'Use' : ''; if (w && this.word !== w) { this.word = w; B.use.lastChild.textContent = w; } B.use.classList.toggle('now', fin);
     const up = !!G.ride?.on; set('ram', !fin && !n && !!s.ram && RIDE[G.W.zone] && !hot && (up || this.far > 2 || G.ride?.st === 'come')); if (this.up !== up) { this.up = up; B.ram.lastChild.textContent = up ? 'Get off' : 'Ride'; }
-    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+/g, '') || ''; if (t !== this.sheet) { this.sheet = t; this.newsT = t ? 7 : 0; } if (this.newsT > 0 && live && !hot) this.newsT -= .12; document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news
+    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+/g, '') || ''; if (t !== this.sheet) { this.sheet = t; this.newsT = t ? 7 : 0; } if (this.newsT > 0) { const h = $('.track').offsetHeight; if (h !== this.tall) document.body.style.setProperty('--sheet', (this.tall = h) + 'px'); } if (this.newsT > 0 && live && !hot) this.newsT -= .12; document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news
   }
 }

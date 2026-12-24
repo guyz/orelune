@@ -1,4 +1,5 @@
 // Everything the player can set, kept under one name in the browser. main.js reads the volumes, the shake and the sharpness before the first picture; the rest is read here and put into the game.
+import { look as room } from './side.js';
 const NAME = 'saebyeok-opt', DEF = { text: 0, flash: 1, marks: 0, shots: 1, close: 1, fin: 1, pic: 1, teach: 1, hold: 0, run: 0 }, SIZE = [1, 1.1, 1.2], LOW = [0, 0, .85], HUE = [null, [1, .30, .20], [.14, .42, 1]];
 const pix = () => window.devicePixelRatio || 1, cap = n => n ? 2 : Math.max(.75, pix() * .5);
 // ground warnings of foes with a clear edge: stripes inside, a light line and a dark one around, so they show on snow, on grass and in the dark
@@ -7,7 +8,7 @@ const WIDE = { circle: 'smoothstep(.890,.900,length(p))', lane: '0.', arc: 'smoo
 const edged = (m, k, n) => { const t = m.fragmentShader, i = t.lastIndexOf('oC=vec4(c,a*uC.a)'); if (i < 0) return; m.fragmentShader = t.slice(0, i) + (n ? '' : `{ float d=${DARK[k]}*step(.012,a); a=min(1.,a*1.2); c=mix(c,vec3(.20,.02,.05),d); a=mix(a,.86,d); } `) + (n ? `{ float m=step(.012,a),w=max(smoothstep(.70,.78,a),${WIDE[k]}*m),d=${DARK[k]}*m,s=step(.5,fract((p.x+p.y)*3.)); a=max(m*min(1.,a*(.95+.75*s)),w); c=mix(c,vec3(1.,.97,.90),w); c=mix(c,vec3(.07,.03,.08),d); a=mix(a,.95,d); } ` : '') + t.slice(i); };
 export class Options {
   constructor() { this.v = { ...DEF }; try { const o = JSON.parse(localStorage.getItem(NAME)); if (o) { for (const k in DEF) if (typeof o[k] === 'number') this.v[k] = o[k]; if (o.pic === undefined && o.dpr < 1.5) this.v.pic = 0; if (o.close === undefined && o.shots === 0) this.v.close = 3; } } catch { /* first visit, or storage is blocked */ } this.look(); }
-  look() { document.documentElement.style.setProperty('--ts', SIZE[this.v.text] || 1); }
+  look() { document.documentElement.style.setProperty('--ts', SIZE[this.v.text] || 1); room(); }
   get(k) { const G = this.G; return k === 'shake' ? G.opt.shake : k in G.snd.vol ? G.snd.vol[k] : this.v[k]; }
   set(k, x) { const G = this.G; if (k === 'shake') G.opt.shake = x; else if (k in G.snd.vol) { G.snd.vol[k] = x; G.snd.setVol(); } else { this.v[k] = x; this.apply(k); } this.save(); }
   save() { const G = this.G; try { localStorage.setItem(NAME, JSON.stringify({ ...G.snd.vol, shake: G.opt.shake, dpr: G.dprCap || 2, ...this.v })); } catch { /* fine */ } }

@@ -10,7 +10,7 @@ export const safe = (name, o, k, ...a) => { try { return o[k](...a); } catch (e)
 // (poses may hold unused places that are no number, they are read as 0). Answers the names of what was broken, or null. all: look into the inner stores too
 const lost = v => v !== v, point = v => lost(v.x) || lost(v.y) || lost(v.z), PLAIN = v => { const c = v.constructor; return c === Object || c === Array; };
 function inner(o, deep, seen, name, L) {
-  if (seen.has(o)) return L; seen.add(o); for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (v !== v) { o[k] = 0; if (name !== 'pose' && name !== 'act') (L ||= []).push(name + ' ' + k); } continue; } if (!v || typeof v !== 'object') continue;
+  if (seen.has(o)) return L; seen.add(o); for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (v !== v) { o[k] = 0; if (name !== 'pose' && name !== 'act' && name !== 'last') (L ||= []).push(name + ' ' + k); } continue; } if (!v || typeof v !== 'object') continue;
     if (v.isVector3 || v.isQuaternion) { if (point(v) || lost(v.w)) { v.isQuaternion ? v.identity() : v.set(0, 0, 0); if (k === 'p' && o.v && o.o) o.p = null; (L ||= []).push(name + ' ' + k); } } else if (deep > 0 && PLAIN(v)) L = inner(v, deep - 1, seen, name, L); }
   return L;
 }
@@ -38,7 +38,10 @@ export function whole(s, base) {
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export function keep(s) { // writes the journey down, and now and then a second copy of it. A save with broken numbers in it is never written
   if (SLOT.off || SLOT.i < 0) return false; const KEY = keyOf(SLOT.i);
-  for (const k in s) if (typeof s[k] === 'number' && !isFinite(s[k])) { fault('save', new Error(`${k} is not a number`)); return false; } const n = Date.now(); s.when = n; let t; try { t = JSON.stringify(s); localStorage.setItem(KEY, t); } catch (e) { if (e?.name !== 'SecurityError') fault('save', e); return false; }
+  for (const k in s) if (typeof s[k] === 'number' && !isFinite(s[k])) { fault('save', new Error(`${k} is not a number`)); return false; } const n = Date.now(); s.when = n; let t; try { t = JSON.stringify(s); localStorage.setItem(KEY, t); } catch (e) {
+    let ok = 0; if (e?.name === 'QuotaExceededError') try { for (const k of Object.keys(localStorage)) if (/^saebyeok.*(-pic-\d|-bad|-runs)$/.test(k)) localStorage.removeItem(k); localStorage.setItem(KEY, t); ok = 1; } catch { /* still no room */ } // the journey goes before its pictures
+    if (!ok) { if (e?.name !== 'SecurityError') fault('save', e); SLOT.sad?.(); return false; }
+  }
   SLOT.n++; if (n - SLOT.at > 60e3) { SLOT.at = n; try { localStorage.setItem(KEY + '-back', t); } catch { /* the first copy is there */ } } return true;
 }
 export function journey(base, i = Math.max(0, SLOT.i)) { // the saved journey, or its second copy when the first one cannot be read

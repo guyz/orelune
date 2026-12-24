@@ -9,7 +9,7 @@ export const SOIL = [[-9.4, 60.9, 1.0, 63.9], [8.4, 60.9, 28.6, 63.9]];
 export function VALLEY(W, P) {
   seed = 41; const items = W.items.land, set = (n, x, y, o = {}) => { const [a, b] = o.w || [1.6, 1.1]; W.wipe(x - a, y - b, x + a, y + b); return P(n, x, y, o); };
   // the mill on the west bank, its wheel in a side channel cut into the bank (world.js, ground)
-  W.wipe(-19.6, 1.4, -10.8, 9.6); W.wipe(-11.8, .4, -9.3, 5.6, /reeds/); P('mill', -16.15, 5.8, { z: 0, b: [4.9, 4.7] }); W.buildings.push([-16.15, 5.8, 4.9, 4.6]); W.block(-15.5, 2.8, .45); W.box(-12.6, 5.8, 2.5, 4.8); const w = W.wheel = W.piece('millwheel'); w.position.set(-13.20, 5.8, 1.45); W.land.add(w); P('weir', -12.3, 8.9, { z: -.1, r: 1.1 });
+  W.wipe(-19.6, 1.4, -10.8, 9.6); W.wipe(-11.8, .4, -9.3, 5.6, /reeds/); P('mill', -16.15, 5.8, { z: 0, b: [4.9, 4.7] }); W.buildings.push([-16.15, 5.8, 4.9, 4.6]); W.block(-15.5, 2.8, .45); W.box(-12.6, 5.8, 2.5, 4.8); Object.assign(W.box(-12.1, 5.8, 3.4, 4.8), { z0: -2, z1: .9 }); /* the bank ends at the wheel: nobody wades through it */ const w = W.wheel = W.piece('millwheel'); w.position.set(-13.20, 5.8, 1.45); W.land.add(w); P('weir', -12.3, 8.9, { z: -.1, r: 1.1 });
   for (const [x, y, k, n] of [[-13.9, 3.0, 1.5, 'rock1'], [-13.1, 2.85, 1.2, 'rock3'], [-12.3, 2.9, 1.5, 'rock2'], [-11.5, 2.75, 1.2, 'rock1'], [-14.2, 3.5, 1, 'rock2'], [-13.8, 8.8, 1.4, 'rock2'], [-14.1, 9.3, 1.1, 'rock1'], [-13.1, 9.0, 1.2, 'rock3']]) P(n, x, y, { s: k, r: x * 3 + y, z: -.25 });
   W.lamps.land.push({ x: -16.3, y: 3.2, z: 2.2, r: 4.6, c: [1, .62, .28], i: .5, tag: 'paper' });
   // the landing under the willow, where lanterns are set on the water

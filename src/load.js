@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import { LEAN, Leaf, shelve, reader, free } from './shelf.js';
+import { insist as retry } from './net.js';
 // Reads the packed models written by art/export.py
 const cache = globalThis.__PACKS || {}, WEB = globalThis.__PACKED; // on the web the packs are squeezed (tools/web.mjs) and WEB.first says how many bytes the first valley takes
 export const packAt = n => `assets/${n}.bin${WEB ? '.gz' : ''}`;
@@ -9,7 +10,8 @@ async function gather(stream, size) {
   for (;;) { const { done, value: v } = await R.read(); if (done) break; if (at + v.length > out.length) { const w = new Uint8Array(Math.max(out.length * 2, at + v.length)); w.set(out); out = w; } out.set(v, at); at += v.length; if (v.byteLength === v.buffer.byteLength) free(v.buffer); }
   return at === out.length ? out.buffer : out.buffer.slice(0, at);
 }
-async function bytes(name) {
+const bytes = name => retry(() => once(name));
+async function once(name) {
   if (cache[name]) { const s = atob(cache[name]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
   const r = await fetch(packAt(name)); if (!r.ok) throw new Error(`Could not load ${name}`); if (!WEB) return LEAN ? gather(r.body, +r.headers.get('content-length')) : r.arrayBuffer();
   const came = r.body.pipeThrough(new TransformStream({ transform(c, o) { BAR.came(c.length); o.enqueue(c); } })), flat = s => s.pipeThrough(new DecompressionStream('gzip')); if (!LEAN) return new Response(flat(came)).arrayBuffer();

@@ -16,7 +16,7 @@ function smaller(P, W) { // a second Painter that shares everything with the fir
   return Object.assign(M, { W, H, dpr: 1, fresh: 0, pre: null, dark: 0, reach: 2.25, sc: c, sun: d, sh: new T.WebGLRenderTarget(1024, 1024, { depthTexture: d, format: T.RedFormat }), dz: z, g, f: plain(W, H, { type: T.UnsignedByteType }), m: plain(W, H), b1: plain(W / 4 | 0, H / 4 | 0), b2: plain(W / 4 | 0, H / 4 | 0), b3: plain(W / 12 | 0, H / 12 | 0), b4: plain(W / 12 | 0, H / 12 | 0) });
 }
 export class Likeness {
-  constructor() { this.at = 0; this.L = []; this.q = null; this.F = new T.Scene(); this.bad = new Set(); this.ms = 0; const c = this.c = document.createElement('canvas'); c.className = 'alive9'; c.width = W; c.height = H; this.g = c.getContext('2d', { alpha: false }); }
+  constructor() { this.at = 0; this.L = []; this.q = null; this.F = new T.Scene(); this.bad = new Set(); this.ms = 0; const c = this.c = document.createElement('canvas'); c.className = 'alive9'; c.width = W; c.height = H; this.g = c.getContext('2d', { alpha: false, willReadFrequently: false }); }
   // ---------- from the window ----------
   show(G, who, pic, box, open) { // a person begins to speak. pic: the picture that is there already, it tells how the person was drawn. open: only for somebody behind a counter or a board, says whether that window is still there
     this.c.classList.remove('on'); this.who = who; this.q = null; this.line = null; this.open = open || null; if (open) this.next = null; this.text = ''; if (this.off) return; try { this.tie(G); if (this.c.parentNode !== box) box.append(this.c); this.q = this.find(G, pic); if (this.q) { this.q.seen = 0; this.q.t0 = performance.now(); } } catch (e) { this.fail(e); }

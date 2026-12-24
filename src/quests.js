@@ -23,15 +23,19 @@ export class Tale {
   keep(more) { const s = this.Q.data[this.id]; if (s) { Object.assign(s, more); this.G.store(); } }
   // the story is over. o: title, coins, xp, path, charm, flask, tea, gear, weapon, glim
   end(o = {}) {
-    const G = this.G, S = G.save, s = this.Q.data[this.id]; if (!s || s.done) return; s.done = 1; delete s.step; if (this.Q.data.on === this.id) this.Q.data.on = this.Q.taken[0]?.id || null; let t = 1.2; const later = f => { G.after(t, f); t += 1.5; }; G.snd.play('level'); G.ui.title(o.title || this.D.name, this.D.over || 'Side story complete');
-    if (o.coins) later(() => { S.coins += o.coins; G.ui.toast(`+${o.coins} coins`, 'coin'); }); if (o.flask) later(() => { S.flask += o.flask; G.ui.toast(`Red flask x${o.flask}`, 'flask'); }); if (o.tea) later(() => { S.tea += o.tea; G.ui.toast(`Barley tea x${o.tea}`, 'tea'); }); if (o.charm) later(() => { S.charm += 1; G.ui.toast('Moonsilver charm: +15 health', 'charm'); }); if (o.path) later(() => { S.pathMore = (S.pathMore || 0) + o.path; G.ui.toast(o.path > 1 ? `${o.path} points for your path` : 'A point for your path', 'quest'); }); if (o.glim) S.glim = (S.glim || 0) + o.glim;
-    if (o.weapon && !S.own.includes(o.weapon)) later(() => G.own(o.weapon)); if (o.gear) later(() => G.give(o.gear)); G.after(.4, () => { G.gain(o.xp || 80); G.store(); }); this.turn();
+    const G = this.G, S = G.save, s = this.Q.data[this.id]; if (!s || s.done) return; s.done = 1; delete s.step; if (this.Q.data.on === this.id) this.Q.data.on = this.Q.taken[0]?.id || null; G.snd.play('level'); G.ui.title(o.title || this.D.name, this.D.over || 'Side story complete');
+    if (o.glim) S.glim = (S.glim || 0) + o.glim; s.due = [['xp', o.xp || 80], ...['coins', 'flask', 'tea', 'charm', 'path', 'weapon', 'gear'].filter(k => o[k]).map(k => [k, o[k]])]; this.payT = .4; this.turn();
+  }
+  // the thanks come one after the other. What is still owed stands in the save, so nothing is lost when the game is closed meanwhile
+  pay(dt) {
+    if ((this.payT = (this.payT ?? 1) - dt) > 0) return; const G = this.G, S = G.save, s = this.s, [k, v] = s.due.shift(); this.payT = k === 'xp' ? .8 : 1.5; if (!s.due.length) { delete s.due; this.payT = undefined; }
+    if (k === 'xp') G.gain(v); else if (k === 'coins') { S.coins += v; G.ui.toast(`+${v} coins`, 'coin'); } else if (k === 'flask') { S.flask += v; G.ui.toast(`Red flask x${v}`, 'flask'); } else if (k === 'tea') { S.tea += v; G.ui.toast(`Barley tea x${v}`, 'tea'); } else if (k === 'charm') { S.charm += 1; G.ui.toast('Moonsilver charm: +15 health', 'charm'); } else if (k === 'path') { S.pathMore = (S.pathMore || 0) + v; G.ui.toast(v > 1 ? `${v} points for your path` : 'A point for your path', 'quest'); } else if (k === 'weapon') G.own(v); else if (k === 'gear') G.give(v); G.store();
   }
   drop() { delete this.Q.data[this.id]; this.turn(); }
   turn() { this.sleep(); this.wake(); this.G.ui.quest(this.G, true); this.G.store(); }
   // ---------- what stands in the world for it ----------
   wake() {
-    const D = this.D, st = this.state, P = st === 'taken' ? this.step : st === 'done' ? D.after : st === 'open' ? D.before : null; this.st = st; this.part = null; this.wait = 0; if (!P) return; const Z = P.zone || D.zone; if (Z && ![].concat(Z).includes(this.zone)) return; if (!(P.needs || D.needs || []).every(k => this.G.models[k])) { this.wait = 1; return; }
+    const D = this.D, st = this.state, P = st === 'taken' ? this.step : st === 'done' ? D.after : st === 'open' ? D.before : null; this.st = st; this.part = null; this.wait = 0; if (!P) return; const Z = P.zone || D.zone; if (Z && ![].concat(Z).includes(this.zone)) return; if (!(P.needs || D.needs || []).every(k => this.G.models[k])) { this.wait = 1; if (this.zone === 'inside' && this.id === 'seven') this.G.land?.('court'); /* a phone that begins in the mask shop has not fetched the city yet */ return; }
     this.part = P; this.ill = 0; this.K = new Kit(this.G); try { P.enter?.(this, this.K); } catch (e) { fault('story ' + this.id, e); this.sleep(); }
   }
   sleep() { const P = this.part, K = this.K; this.part = null; this.K = null; if (P?.leave) safe('story ' + this.id, { f: () => P.leave(this, K) }, 'f'); K?.clear(); }
@@ -94,7 +98,7 @@ export class Quests {
   }
   clear() { for (const t of this.all) t.sleep(); this.visit = -1; }
   tick(dt) {
-    const G = this.G; if (!G.playing) return; const film = !!G.film; if (film !== this.film) { this.film = film; for (const t of this.all) { if (film && t.K?.folk.some(a => a.who && G.people[a.who]?.away)) t.sleep(); /* a film needs its people */ else if (!film && !t.K) t.wake(); if (t.K) t.K.root.visible = !film; } } if (film) return; if (this.visit !== G.visit) { for (const t of this.all) t.sleep(); this.visit = G.visit; this.heard.clear(); this.put.clear(); for (const t of this.all) t.wake(); } for (const t of this.all) t.tick(dt);
+    const G = this.G; if (!G.playing) return; const film = !!G.film; if (film !== this.film) { this.film = film; for (const t of this.all) { if (film && t.K?.folk.some(a => a.who && G.people[a.who]?.away)) t.sleep(); /* a film needs its people */ else if (!film && !t.K) t.wake(); if (t.K) t.K.root.visible = !film; } } if (film) return; if (this.visit !== G.visit) { for (const t of this.all) t.sleep(); this.visit = G.visit; this.heard.clear(); this.put.clear(); for (const t of this.all) t.wake(); } for (const t of this.all) { if (t.s.due) t.pay(dt); t.tick(dt); }
     if ((this.pt = (this.pt || 0) - dt) < 0) { this.pt = .5; const t = this.active(); const w = t ? t.text : ''; if (w !== (this.shown || '')) { this.shown = w; G.ui.quest(G); } }
   }
 }

@@ -2,12 +2,14 @@
 import { SLOT, keyOf, whole, fault, part } from './safe.js';
 import { CALLINGS } from './callings.js';
 import { levelOf } from './levels.js';
+import { LEAN } from './shelf.js';
+import { EASE } from './diary.js';
 const N = 3, LAST = 'saebyeok-now', GO = 'saebyeok-go', PIC = i => `saebyeok-pic-${i + 1}`, W = 288, H = 162, KEEPS = i => [keyOf(i), keyOf(i) + '-back', PIC(i)];
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { if (e?.name !== 'SecurityError') fault('save', e); return false; } };
 const parse = t => { try { return JSON.parse(t); } catch { return null; } }, ok = i => Number.isInteger(i) && i >= 0 && i < N;
 export class Slots {
   constructor(G, o) { // o: base() a new save, stored(i) the journey ready to be played, begin(save or null) from the title, places { zone: name }
-    this.G = G; this.o = o; this.bin = null; this.seen = SLOT.n; this.shotAt = -1e9; SLOT.i = Math.max(0, this.last);
+    this.G = G; this.o = o; this.bin = null; this.seen = SLOT.n; this.shotAt = -1e9; SLOT.i = Math.max(0, this.last); SLOT.sad = () => { if (this.sad) return; this.sad = 1; G.after(2, () => G.ui.toast('This browser does not let the game write your journey down')); };
   }
   get now() { return SLOT.i; }
   peek(i) { return whole(parse(get(keyOf(i))), this.o.base()) || whole(parse(get(keyOf(i) + '-back')), this.o.base()); }
@@ -38,7 +40,9 @@ export class Slots {
   // ---------- the small picture ----------
   // right after a picture has been drawn, when the journey has been written down since the last one, and never in a fight
   look() {
-    const G = this.G, t = performance.now(); if (SLOT.n === this.seen || t - this.shotAt < 45e3 || !ok(SLOT.i) || !G.playing || G.film || G.cine || G.lost || G.ui.menu || G.ui.talking || G.fightT > 0 || G.fade > .02 || G.a.dead) return; this.shotAt = t; this.seen = SLOT.n; const v = G.P.r.domElement, i = SLOT.i, w = Math.min(v.width, v.height * W / H) * .72, h = w * H / W;
-    createImageBitmap(v, (v.width - w) / 2, (v.height - h) / 2, w, h, { resizeWidth: W, resizeHeight: H, resizeQuality: 'medium' }).then(b => { const c = this.c ||= Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); if (i === SLOT.i && !SLOT.off) put(PIC(i), c.toDataURL('image/webp', .75)); }).catch(e => fault('small picture', e));
+    const G = this.G, t = performance.now(); if (SLOT.n === this.seen || t - this.shotAt < 45e3 || !ok(SLOT.i) || !G.playing || G.film || G.cine || G.lost || G.ui.menu || G.ui.talking || G.fightT > 0 || G.fade > .02 || G.a.dead) return; this.shotAt = t; this.seen = SLOT.n; const paper = () => this.c ||= Object.assign(document.createElement('canvas'), { width: W, height: H });
+    if (LEAN) { if (EASE.plain) return; paper().getContext('2d', { willReadFrequently: true }).putImageData(G.P.snap(W, H), 0, 0); put(PIC(SLOT.i), this.c.toDataURL('image/jpeg', .8)); return; } // Safari's way from the card into a picture is best left alone
+    const v = G.P.r.domElement, i = SLOT.i, w = Math.min(v.width, v.height * W / H) * .72, h = w * H / W;
+    createImageBitmap(v, (v.width - w) / 2, (v.height - h) / 2, w, h, { resizeWidth: W, resizeHeight: H, resizeQuality: 'medium' }).then(b => { const c = paper(), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); if (i === SLOT.i && !SLOT.off) put(PIC(i), c.toDataURL('image/webp', .75)); }).catch(e => fault('small picture', e));
   }
 }
