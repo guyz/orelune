@@ -1,0 +1,87 @@
+/* Phones and tablets. The game always lies on its side (src/side.js); --w and --h are a hundredth of its width and height, --sl … --sb what the camera notch, the round corners and the home bar take */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:#0d080e}
+@media (pointer:coarse){html{--w:1dvw;--h:1dvh}html,body{touch-action:none;height:100%}}
+html.side{--w:1dvh;--h:1dvw;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+html.side body{position:fixed;left:0;top:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100dvw) rotate(90deg)}
+html.small{font-size:calc(clamp(11px,var(--h)*3,14px)*var(--ts,1))}
+/* ---------- the thumbs. --t is one point on a phone and a little more on a tablet ---------- */
+body.touch{--t:clamp(.86px,var(--h)*.25,1.16px);--er:max(12px,var(--sl) - 26px,var(--sr) - 26px);--el:var(--er);--et:max(11px,var(--st),var(--sb) - 9px);--eb:var(--et)}html.tab body.touch{--er:max(16px,var(--st),var(--sb));--et:var(--er)}
+/* one margin left and right and one above and below: the portrait stands over the pad, the map over the attack button, and pad, roll and attack share the lowest line */
+.tb,.tring,.tline{display:none}
+.touch .hot{left:0;right:0;top:0;bottom:0;transform:none;padding:0;display:block}.touch .hot .rail,.touch .slot .ks,.touch .echo .ks,.touch .echo kbd,.touch .echo .turn,.touch .prompt .ks,.touch .finmark .ks,.touch .finmark kbd,.touch #dlg .next .ks,.touch .where .ks,.touch .slot.arm .turn{display:none}
+.touch .slot,.touch .tb{display:block;position:absolute;margin:0;width:calc(var(--s)*var(--t));height:calc(var(--s)*var(--t));right:calc(var(--er) + (var(--x) - var(--s)/2)*var(--t));bottom:calc(var(--eb) + (var(--y) - var(--s)/2)*var(--t));transition:opacity .22s,transform .12s,filter .12s}
+.touch .hot .slot.arm{--x:38;--y:38;--s:76}.touch .hot .slot[data-n="0"]{--x:166;--y:23;--s:46}.touch .hot .slot[data-n="1"]{--x:114;--y:78;--s:46}.touch .hot .slot[data-n="2"]{--x:76;--y:115;--s:46}.touch .hot .slot[data-n="3"]{--x:23;--y:123;--s:46}
+.touch .hot .slot.ro{--x:110;--y:25;--s:50}
+/* no foe near: only the attack and the roll stay, half gone, and what can be done here stands where the skills were */
+.touch.calm .hot .slot[data-n]{opacity:0!important;transform:translate(calc(26*var(--t)),calc(26*var(--t))) scale(.6);pointer-events:none}.touch.calm .hot .slot.arm:not(.held),.touch.calm .hot .slot.ro:not(.held){opacity:.62}
+.touch .away{opacity:0!important;transform:scale(.7)!important;pointer-events:none}
+.touch .held{transform:scale(.9);filter:brightness(1.3)}
+.touch .slot em{right:.5rem;bottom:.4rem;font-size:1.05rem}
+.touch .slot .need.sec{font-size:calc(19*var(--t))}.touch .slot .need{font-size:calc(10*var(--t))}
+.touch .slot.arm .own{top:calc(-9*var(--t))}.touch .slot.arm .nm{bottom:calc(100% + 10*var(--t));opacity:0}
+.touch .lack{left:auto;right:calc(var(--er) + 4*var(--t));bottom:calc(var(--eb) + 200*var(--t));transform:none}
+.tb>svg{position:absolute;inset:20%;width:60%;height:60%;filter:drop-shadow(0 .12rem .12rem rgba(0,0,0,.6))}.tb>span{position:absolute;left:50%;top:calc(100% - 7*var(--t));transform:translateX(-50%);white-space:nowrap;font:700 calc(12*var(--t))/1.2 var(--book);color:#fff1cf;text-shadow:0 0 .2rem #1a0c14,0 0 .2rem #1a0c14,0 0 .4rem #1a0c14}
+.touch .tb-use{--x:137;--y:140;--s:54}.touch .tb-ram{--x:87;--y:172;--s:50}.touch.calm .tb-use{--x:92;--y:106;--s:56}.touch.calm .tb-ram{--x:154;--y:104}.touch .tb-guard{--x:212;--y:122;--s:44}.touch .tb-arm{--x:17;--y:172;--s:34}.touch.calm .tb-arm:not(.held){opacity:0;pointer-events:none}
+.touch .hot .slot.fl{--x:218;--y:21;--s:42}.touch .hot .slot.te{--x:218;--y:71;--s:42}
+.tb-use.now{animation:now .62s ease-in-out infinite}@keyframes now{50%{transform:scale(1.1);filter:brightness(1.25) drop-shadow(0 0 .7rem #ffb85a)}}
+.touch .echo{left:auto!important;right:calc(var(--er) + 144*var(--t));bottom:calc(var(--eb) + 56*var(--t));width:calc(48*var(--t));height:calc(56*var(--t))}.touch .echo:not(.full){opacity:0;pointer-events:none}.touch .echo .own{display:none}.touch .fan{left:auto!important;right:calc(var(--er) + 169*var(--t));bottom:calc(var(--eb) + 98*var(--t))}
+.touch .tring{--r:44px;display:block;position:absolute;left:calc(var(--el) + var(--r) + 2px);bottom:calc(var(--eb) + var(--r) + 2px);width:0;height:0;opacity:.4;transition:opacity .25s}.touch .tring.on{opacity:1}.touch .tring.off{opacity:0}
+.tring::before{content:"";position:absolute;left:calc(var(--r)*-1);top:calc(var(--r)*-1);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(circle,rgba(20,9,16,.10) 40%,rgba(20,9,16,.42));box-shadow:0 0 0 2px rgba(227,187,108,.75),0 0 0 4px rgba(26,13,16,.55),inset 0 0 0 1px rgba(26,13,16,.5);box-sizing:border-box}
+.tring.run::before{box-shadow:0 0 0 3px #ffd98a,0 0 0 5px rgba(26,13,16,.55),0 0 16px 4px rgba(255,170,70,.55)}
+.tring i{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff0bd,#d6a24c 46%,#6e431a);box-shadow:0 0 0 2px #1d0f14,0 3px 8px rgba(0,0,0,.45)}
+html:not(.small) .touch .tring{--r:54px}html:not(.small) .tring i{left:-22px;top:-22px;width:44px;height:44px}
+.touch.calm .echo{opacity:0;pointer-events:none}.touch.person .prompt{opacity:0!important}
+/* a tablet: larger letters, but the portrait and the map stay small */
+html.tab{font-size:calc(clamp(11px,min(calc(1.07*var(--w)),calc(1.72*var(--h))),26px)*var(--ts,1))}
+html.tab .touch .me{transform:scale(.72);transform-origin:0 0}html.tab .touch .map{transform:scale(.68);transform-origin:100% 0}html.tab .touch .tb-menu{--s:44;right:calc(var(--er) + 10.3rem)}html.tab .touch .track{top:calc(max(.8rem,var(--st)) + 12.4rem);transform:scale(.88);transform-origin:100% 0;transition:opacity .4s}html.tab .touch:not(.news) .track{opacity:0;pointer-events:none}html.tab .touch .streak{top:calc(max(.8rem,var(--st)) + 12.6rem)}
+.touch .tline{display:block;position:absolute;left:0;top:0;height:0;transform-origin:0 0;transition:opacity .12s}.tline::before{content:"";position:absolute;left:26px;right:16px;top:-2px;height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(255,210,122,0),#ffd27a);box-shadow:0 0 8px rgba(255,150,50,.7)}.tline i{position:absolute;right:-17px;top:-17px;width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 3px #ffd98a,0 0 0 5px rgba(26,13,16,.6),0 0 14px rgba(255,150,50,.7)}
+/* ---------- what stands around the picture ---------- */
+.touch .keys{display:none}
+.touch .me{left:var(--el);top:var(--et)}.touch .map{right:var(--er);top:var(--et)}.touch .where kbd{display:none}
+.touch .tb-menu{top:var(--et);bottom:auto;right:calc(var(--er) + 15rem);--s:48}.tb-menu>span{display:none}
+.touch .toasts{bottom:auto;top:calc(max(.8rem,var(--st)) + 8.2rem);left:var(--el)}
+.touch .track{top:calc(max(.8rem,var(--st)) + 17.6rem);right:var(--er)}
+.touch .signs{top:calc(max(.8rem,var(--st)) + 8.6rem);left:var(--el)}
+.touch .teach{bottom:auto;top:calc(max(.8rem,var(--st)) + 6.4rem)}.touch .teach.off{transform:translate(-50%,-1rem)}.teach kbd.tk,.help kbd.tk,.go kbd.tk{display:inline-flex;align-items:center;justify-content:center;width:2.7rem;height:2.7rem;min-width:0;padding:.35rem;border-radius:.7rem;background:linear-gradient(#4a2c33,#2a1620);box-shadow:0 0 0 .12rem #c99a50,0 0 0 .2rem #1a0d10}.tk svg{width:100%;height:100%;display:block}.go kbd.tk{width:2rem;height:2rem;padding:.2rem;vertical-align:middle}
+.touch .learn{bottom:auto;top:calc(max(.8rem,var(--st)) + 1rem);z-index:4}@keyframes learntop{0%{transform:translateY(-3rem);opacity:0}}.touch .learn.on{animation-name:learntop}
+.touch .streak{top:calc(max(.8rem,var(--st)) + 18rem);right:calc(var(--er) + 1rem)}.touch .track:not(.off)~.streak{right:calc(var(--er) + 21rem)}
+.touch #film .skip{display:none}.touch.askskip #film .skip{display:flex;opacity:1;animation:none;font-size:1.3rem;color:#ffe9bd;top:auto;bottom:calc(var(--sb) + 4*var(--h));right:calc(var(--er) + 1.5rem);padding:.7rem 1.5rem;border:.9rem solid transparent;border-image:var(--lac) 34 fill/.95rem}.touch #film .skip .ks{display:none}
+/* a phone: everything at the top is smaller, and the quest sheet comes only when it has news */
+html.small .touch .me{transform:scale(.56);transform-origin:0 0;width:21rem}html.small .touch .me .who,html.small .touch .me .bar b,html.small .touch .me .xp{display:none}html.small .touch .me .strip{top:1.5rem;height:4.4rem;padding-top:1rem}html.small .touch .map{transform:scale(.46);transform-origin:100% 0}html.small .touch .plate{display:none}
+html.small .touch .tb-menu{--s:36;right:calc(var(--er) + 7.1rem)}
+html.small .touch .boss{width:31rem;top:.5rem;left:calc(50% + .4rem)}html.small .touch .boss .n{height:2.3rem}html.small .touch .boss .bar{height:.95rem}html.small .touch .boss .s{font-size:.95rem;margin-top:.15rem}
+html.small .touch .track{top:calc(var(--et) + 4rem);right:auto;left:var(--el);width:20rem;transform:scale(.86);transform-origin:0 0;opacity:0;pointer-events:none}html.small .touch.news .track{opacity:1}html.small .touch .track:not(.off)~.streak{right:calc(var(--er) + .6rem)}
+html.small .touch .toasts{top:5.2rem;font-size:.9rem;transform:scale(.88);transform-origin:0 0}html.small .touch.news .toasts{top:13.6rem}
+html.small .touch .signs{top:5.2rem;transform:scale(.74);transform-origin:0 0}
+html.small .touch .streak{top:7.2rem;right:calc(var(--er) + .6rem);transform:scale(.62);transform-origin:100% 0}
+html.small .touch .teach{top:1rem;font-size:1.12rem;line-height:1.35rem;padding:0 .5rem;left:calc(50% + .8rem);max-width:33rem;white-space:normal}html.small .touch .teach p{text-wrap:balance}html.small .touch .boss:not(.off)~.teach{top:5.6rem}
+html.small .touch .learn{width:33rem;margin-left:-15.8rem;top:.6rem;padding:.9rem 1.3rem .9rem 6.4rem;min-height:6rem}html.small .touch .learn .well{width:4.6rem;height:4.6rem;margin-top:-2.3rem;left:1.1rem}html.small .touch .learn p{font-size:1rem;line-height:1.2}
+html.small #start h1{transform:scale(.8);transform-origin:50% 0}
+/* ---------- the menu on a phone: the whole screen, with the pages as tiles in two columns ---------- */
+kbd.tk{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;min-width:0;padding:.18rem;border-radius:.5rem;background:linear-gradient(#4a2c33,#2a1620);box-shadow:0 0 0 .1rem #c99a50,0 0 0 .17rem #1a0d10;vertical-align:middle}
+.page section{touch-action:pan-y;-webkit-overflow-scrolling:touch}.touch .wall,.touch .goods,.touch .deck,.touch nav,.touch .trips,.touch .tales,.touch #hero .in{touch-action:pan-y}
+html.small #menu .board{width:calc(100*var(--w))!important;height:calc(100*var(--h))!important;padding:.7rem max(.9rem,var(--sr) - 22px) .7rem max(.9rem,var(--sl) - 12px)!important;gap:.8rem}
+html.small #menu:not(.shop,.hunts) nav{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:.2rem;width:11.6rem;padding:.2rem 0 0;overflow:hidden auto;scrollbar-width:none}
+html.small #menu:not(.shop,.hunts) nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05rem;height:4.5rem;padding:.1rem;font-size:.98rem;line-height:1.15rem;text-align:center}html.small #menu:not(.shop,.hunts) nav button.on{background:radial-gradient(ellipse at 50% 45%,rgba(226,150,70,.5),rgba(226,150,70,.05));box-shadow:inset 0 0 0 .1rem rgba(239,192,112,.75)}html.small #menu:not(.shop,.hunts) nav button svg{width:2.2rem;height:2.2rem;margin:0}
+html.small #menu:not(.shop,.hunts) nav .x{grid-column:1/-1;flex-direction:row;gap:.5rem;height:3.4rem;margin-top:0;position:sticky;bottom:0}html.small #menu:not(.shop,.hunts) nav .sub{font-size:.9rem;line-height:1rem;height:4rem;padding:.1rem}html.small #menu:not(.shop,.hunts) nav .sub svg{width:1.7rem;height:1.7rem}
+html.small .page{padding:1.3rem 1.6rem}html.small #menu.hunts .page{padding:.7rem 1.1rem}html.small #menu.hunts section{grid-template-columns:minmax(0,1fr) 23rem;grid-template-rows:2.9rem minmax(0,1fr);gap:.1rem 1rem;height:100%;mask-image:none;-webkit-mask-image:none;overflow:hidden}html.small #menu.hunts h2{transform:scale(.8);transform-origin:0 50%}html.small .bill>.in{inset:.9rem 1.3rem .8rem}html.small .bill .pic{height:5.2rem;min-height:3rem;flex:0 1 5.2rem}html.small .bill h4{height:2.2rem}html.small .bill p{font-size:1rem;line-height:1.26;margin-bottom:.3rem;flex:0 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none}html.small .bill dl{font-size:.98rem;line-height:1.3rem;gap:.05rem .8rem}html.small .bill .end{padding-top:.3rem}html.small .bill .end button{height:3.2rem}html.small .note{height:14.4rem;padding:1.3rem .6rem .6rem}html.small .note .pic{height:6rem}html.small #well h1{height:3.2rem;transform:scale(.6)}html.small #well .floor{margin:.9rem 0 .5rem}html.small #well .three{gap:min(2.2rem,calc(2*var(--w)))}html.small #well .gift{height:19.6rem;width:min(20.5rem,calc(30.5*var(--w)))}html.small #well .gift .front{padding:1.3rem 1.4rem 1rem}html.small #well .gift .front .well{width:6.8rem;height:6.8rem}html.small #well .gift h4{margin-top:.4rem}html.small #well .gift p{font-size:1.2rem;line-height:1.32}.touch .gift kbd{display:none}html.small #well .ask{margin-top:.7rem}html.small #well .hold{margin-top:.3rem}html.small .forge .view7{width:8.2rem;margin-bottom:0}html.small .forge .chg{margin:.15rem 0}html.small .forge .bill7{margin:.2rem 0}html.small .note h4 canvas{transform:scale(.7)}html.small .note h4{height:1.7rem}html.small .pins{gap:1rem .8rem}
+
+html.small .two{grid-template-columns:13.5rem 1fr;gap:1.4rem}html.small .two .card{width:12rem;height:14.2rem;margin-bottom:.6rem}html.small .two dl{font-size:1rem;gap:.1rem .5rem}html.small .item{padding:.55rem .6rem;gap:.7rem}html.small .item .well{width:3.6rem;height:3.6rem}html.small .item p{font-size:.95rem;line-height:1.2}html.small .item:has(button) p{display:none}html.small .item button{margin-left:0}
+html.small .seat b{font-size:.92rem}html.small .gift5{display:none}html.small .pathp{zoom:.86}
+.touch .row:has([data-opt=run]),.touch .row:has([data-opt=hold]),.touch .row:has([data-opt=hold])+.lvl,.touch [data-key=okeys],.touch [data-key=hpad]{display:none}
+html.small .help .hr{grid-template-columns:auto 1fr}
+/* the title page */
+html.small .title{top:3%}html.small #start .choose{bottom:calc(var(--sb) + 1.6rem)}html.small #start .choose{gap:.7rem;left:var(--sl);right:var(--sl)}html.small #start .choose button{font-size:1.18rem;padding:.25rem 1rem}html.small #start h1{transform:scale(.82)}
+html.small .tales{flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;touch-action:pan-x;bottom:calc(var(--sb) + .4rem);padding:1rem calc(var(--sl) + 1rem) 0;scrollbar-width:none;gap:1rem;align-items:center}html.small .tales .tale{flex:none;zoom:.84}html.small .tales::after{display:none}html.small .tales>button{flex:none;order:-1}html.small .tales:not(.off)~*{pointer-events:none}
+html.small .trips{bottom:auto;top:.8rem;max-height:calc(97*var(--h));overflow:hidden auto;scrollbar-width:none}html.small .trips3{gap:1rem;zoom:.86}
+#start.low h1{opacity:0;transition:opacity .25s}html.small #start h1{transform:scale(.72);transform-origin:50% 0}
+/* who carries the lantern: all six callings fit side by side in two columns */
+html.small #hero h1{top:.5rem;transform:scale(.74);transform-origin:50% 0}
+html.small #hero[data-step="0"] .calls{display:grid}html.small #hero .calls{left:calc(var(--sl) + .8rem);top:4.9rem;width:25.5rem;grid-template-columns:1fr 1fr;gap:.6rem}
+html.small #hero .call{height:6.6rem;padding:.4rem .5rem .4rem .7rem;grid-template-columns:3.6rem 1fr;column-gap:.6rem}html.small #hero .call .sign{width:3.6rem;height:3.6rem}html.small #hero .call .arm1{display:none}html.small #hero .call b{font-size:1.2rem;white-space:normal;line-height:1.25rem}html.small #hero .call span{font-size:1rem;line-height:1.15rem}html.small #hero .call.on{transform:scale(1.03)}
+html.small #hero .told,html.small #hero .looks{right:calc(var(--sr) + .8rem);top:4.9rem;max-height:calc(100*var(--h) - 10rem);padding:1rem 1.1rem .9rem}html.small #hero .told{width:27rem}html.small #hero .foot{bottom:.9rem}
+html.small #hero .named{left:calc(var(--sl) + .8rem);top:4.9rem;bottom:auto}
+.touch .in,.touch .pg,.touch .told{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+/* names under the skills and on their cards */
+html.small .skill>b{font-size:.86rem;line-height:1rem;letter-spacing:-.03em}html.small .skill{grid-template-columns:2.9rem 1fr;column-gap:.4rem;padding-left:.4rem}html.small .seat b{white-space:normal;text-align:center;line-height:1.05rem;max-width:7rem}
+.touch .help .kk{width:3.6rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem}.touch .help .kk:has(kbd~kbd) kbd,.touch .help .kk:has(:nth-child(2) kbd) kbd{width:1.65rem!important;height:1.65rem!important;padding:.15rem;margin:0}

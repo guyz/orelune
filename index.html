@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0d080e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Lanterns of Orelune</title><meta name="description" content="An original action adventure in a drawn anime style. Ara carries a lantern through a land whose lights are being stolen."><meta property="og:title" content="Lanterns of Orelune"><meta property="og:description" content="An original action adventure in a drawn anime style."><meta property="og:image" content="https://guyzyskind.com/orelune/front.jpg"><link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="touch.css"></head>
+<body>
+<canvas id="view"></canvas>
+<div id="dark" class="off"></div>
+<div id="pain"></div>
+<div id="float"></div>
+<div id="aim"></div>
+<div id="hud" class="off">
+  <div class="me"><div class="strip"><div class="who"><b>Ara</b><span class="lv"></span></div><div class="bar hp"><u></u><i></i><b></b></div><div class="bar lt"><i></i><b></b></div><div class="xp"><i></i></div></div><div class="lamp"><div class="face"></div></div></div>
+  <div class="map"><canvas width="380" height="380"></canvas><div class="rim"></div><div class="plate"><div class="where"><span></span><kbd>M</kbd></div></div></div>
+  <div class="track"><div class="in"></div></div>
+  <div class="boss off"><div class="n"></div><div class="bar hp"><u></u><i></i></div><div class="segs"><div class="seg"><u></u><i></i></div><div class="seg"><u></u><i></i></div><div class="seg"><u></u><i></i></div></div><div class="s"></div></div>
+  <div class="signs">
+  <div class="water off"><div class="well"><svg viewBox="0 0 64 64"><defs><clipPath id="arch"><path d="M13 59V27Q13 5 32 5T51 27V59Z"/></clipPath></defs><path d="M13 59V27Q13 5 32 5T51 27V59Z" fill="#cdd8bd"/><path d="M38 59V7Q51 11 51 27V59Z" fill="#93a793"/><g clip-path="url(#arch)"><path d="M13 24H51M13 42H51" stroke="#5b6f66" stroke-width="1.6"/><path d="M32 5V12M27 21Q27 12 32 12T37 21L39 24H25Z" stroke="#1d0f14" stroke-width="1.8" fill="#c99a50"/><g class="sea"><path d="M-64 4q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0V80H-64Z" fill="#2f7f86" stroke="#c9f0e4" stroke-width="2"/><path d="M-60 12q8-4 16 0t16 0M4 16q8-4 16 0t16 0M34 10q8-4 16 0" fill="none" stroke="#8fd6cf" stroke-width="1.6"/></g></g><path d="M13 59V27Q13 5 32 5T51 27V59Z" fill="none" stroke="#1d0f14" stroke-width="3"/></svg></div><div class="marks"><i></i><i></i><i></i></div><b></b></div>
+  <div class="depth off"><div class="fl"><div class="well"></div><b></b></div><div><span>The Well</span><small></small><div class="gs"></div></div></div>
+  <div class="gloom off"><div class="well"></div><b></b></div>
+  </div>
+  <div class="hot"><div class="rail"></div></div>
+  <div class="toasts"></div>
+  <div class="place"></div>
+  <div class="learn off"><div class="well"></div><small>New skill</small><h4></h4><p></p><div class="go"></div></div>
+</div>
+<div class="prompt off"><kbd>E</kbd><span></span></div>
+<div class="drop off"><i></i><span></span></div>
+<div id="card" class="off"><div class="ink"></div><h1></h1><p></p></div>
+<div id="dlg" class="off"><div class="opts"></div><div class="box"><div class="bust"><div class="face"></div></div><div class="name"></div><div class="text"></div><div class="next"><kbd>E</kbd></div></div></div>
+<div id="menu" class="off"><div class="board"><nav></nav><div class="page"><section></section></div></div></div>
+<div id="well" class="off"></div>
+<div id="end" class="off"></div>
+<div id="fallen" class="off"><h1></h1><button class="go">Light it again</button></div>
+<div id="name" class="title off"><h1></h1></div>
+<div id="film" class="off"><i class="t"></i><i class="b"></i><div class="cap"></div><div class="skip"><kbd>Space</kbd>Skip</div></div>
+<div id="hero" class="off"></div>
+<div id="start"><div class="title"><h1></h1></div><div class="load"><i></i></div><div class="choose off"></div><div class="tales off"></div><div class="trips off"></div><div class="keys off"></div></div>
+<script>window.__PACKED={first:51680317};(function(){var on=0,go=function(){if(!on){on=1;import('./src/main.js')}},s=navigator.serviceWorker;if(!s||!window.isSecureContext)return go();if(s.controller){go();s.register('sw.js');return}s.addEventListener('controllerchange',go);s.register('sw.js').catch(go);setTimeout(go,4000)})()</script>
+</body></html>
