@@ -27,7 +27,7 @@ export const device = d => { if (dev === d) return false; dev = d; document.body
 const kit = q => q.G.save.kit || [], slot = (q, id) => kit(q).indexOf(id), knows = (q, id) => q.s.know?.includes(id), price = (q, k) => k.cost * (q.G.gear?.stat?.('cost') || 1), PUSH = ['dawn', 'ward', 'flare', 'bolt'], NAMED = { dawn: 'Dawn Ring', ward: 'Watchfire', flare: 'Flare Step', bolt: 'Ember Bolt' }, ring = q => (q.G.hooks || []).find(r => r.on !== 0 && r.on !== false && Math.hypot(r.x - q.a.pos.x, r.y - q.a.pos.y) < 7.5 && Math.abs(r.z - q.a.pos.z) < 6);
 const LESSONS = [
   { id: 'walk', act: 'move', text: 'Walk', when: q => q.t > .8, done: q => q.n.way > 2.5, max: 20, first: 1 },
-  { id: 'way', ic: 'lit', text: 'The hanging lantern points to your goal', when: q => q.n.way > 5 && q.G.aims?.some(a => a.kind === 'main'), fight: 0, max: 6.5 },
+  { id: 'way', ic: 'lit', text: 'The arrow at your feet points to your goal', when: q => q.n.way > 5 && q.G.aims?.some(a => a.kind === 'main'), fight: 0, max: 6.5 },
   { id: 'run', act: 'run', text: () => dev === 2 ? 'Push the stick past its ring to run' : 'Hold it to run', when: q => q.n.walk > 5 && q.far > 24, done: q => q.n.run > .8, fight: 0, max: 9 },
   { id: 'strike', act: 'strike', text: () => dev === 2 ? 'Strike. Keep the finger down to keep striking' : 'Strike. Hold it to keep striking', when: q => q.near < 7, done: q => q.n.hits > 2, max: 14, first: 1 },
   { id: 'roll', act: 'roll', text: 'Roll. A blow cannot hurt you while you roll', when: q => q.n.hits > 1 && (q.threat < 5 || q.n.hurt > 0), done: q => q.n.froll > 0, fight: 1, max: 12, first: 1 },

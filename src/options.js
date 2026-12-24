@@ -1,6 +1,6 @@
 // Everything the player can set, kept under one name in the browser. main.js reads the volumes, the shake and the sharpness before the first picture; the rest is read here and put into the game.
-import { look as room } from './side.js';
-const NAME = 'saebyeok-opt', DEF = { text: 0, flash: 1, marks: 0, shots: 1, close: 1, fin: 1, pic: 1, teach: 1, hold: 0, run: 0 }, SIZE = [1, 1.1, 1.2], LOW = [0, 0, .85], HUE = [null, [1, .30, .20], [.14, .42, 1]];
+import { look as room, coarse } from './side.js';
+const NAME = 'saebyeok-opt', DEF = { text: 0, flash: 1, marks: 0, shots: 1, close: 1, fin: 1, pic: 1, teach: 1, hold: 0, run: 0 }, SIZE = [1, 1.1, 1.2], LOW = [0, 0, coarse() ? 1.1 : .85], HUE = [null, [1, .30, .20], [.14, .42, 1]];
 const pix = () => window.devicePixelRatio || 1, cap = n => n ? 2 : Math.max(.75, pix() * .5);
 // ground warnings of foes with a clear edge: stripes inside, a light line and a dark one around, so they show on snow, on grass and in the dark
 const DARK = { circle: 'smoothstep(.958,.966,length(p))', lane: 'max(smoothstep(.950,.960,abs(p.x)),smoothstep(.986,.991,abs(p.y)))', arc: 'max(smoothstep(.958,.966,length(p)),smoothstep(.022,.014,e))' }; DARK.crest = DARK.arc;
@@ -12,7 +12,7 @@ export class Options {
   get(k) { const G = this.G; return k === 'shake' ? G.opt.shake : k in G.snd.vol ? G.snd.vol[k] : this.v[k]; }
   set(k, x) { const G = this.G; if (k === 'shake') G.opt.shake = x; else if (k in G.snd.vol) { G.snd.vol[k] = x; G.snd.setVol(); } else { this.v[k] = x; this.apply(k); } this.save(); }
   save() { const G = this.G; try { localStorage.setItem(NAME, JSON.stringify({ ...G.snd.vol, shake: G.opt.shake, dpr: G.dprCap || 2, ...this.v })); } catch { /* fine */ } }
-  apply(k) { const G = this.G, v = this.v; if (k === 'text') this.look(); if (k === 'hold' || k === 'run') G.opt[k] = v[k]; if (k === 'close') { G.opt.close = v.close; G.opt.shots = v.shots = v.close === 3 ? 0 : 1; } /* 0 often, 1 sometimes, 2 bosses, 3 never */ if (k === 'fin') G.opt.finish = v.fin; if (k === 'pic') { G.dprCap = cap(v.pic); G.top = undefined; G.quality = Math.max(G.quality, LOW[v.pic]); if (v.pic) G.quality = 1; } if (k === 'marks') this.warm(); }
+  apply(k) { const G = this.G, v = this.v; if (k === 'text') this.look(); if (k === 'hold' || k === 'run') G.opt[k] = v[k]; if (k === 'close') { G.opt.close = v.close; G.opt.shots = v.shots = v.close === 3 ? 0 : 1; } /* 0 often, 1 sometimes, 2 bosses, 3 never */ if (k === 'fin') G.opt.finish = v.fin; if (k === 'pic') { G.dprCap = cap(v.pic); G.tq = null; G.quality = Math.max(G.quality, LOW[v.pic]); if (v.pic) G.quality = Math.max(1, LOW[v.pic]); } if (k === 'marks') this.warm(); }
   join(G) { // called once, when the game is there
     if (this.G) return; this.G = G; const me = this; for (const k of ['close', 'fin', 'hold', 'run', 'pic']) this.apply(k);
     let fl = G.flare || 0; Object.defineProperty(G, 'flare', { configurable: true, get: () => fl, set: x => { fl = Math.min(x, me.v.flash); } }); // the light that fills the whole picture
