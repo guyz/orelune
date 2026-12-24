@@ -1,14 +1,15 @@
 import * as T from '../vendor/three.module.js';
 import { U, SUN } from './look.js';
 import { fault } from './safe.js';
+import { SUNMAP, SUNBITS } from './shelf.js';
 // The sun's shadow map, cheaper. What stands still is drawn once into a larger map (a "still map") and copied from there into the real one for every picture; only what moves is drawn anew on top.
 // The still map is good as long as she stays inside its margin and nothing in it has moved. While she walks, the next one is drawn a part at a time, so that no single picture has to pay for all of it.
 // Bones: three.js sends the bones of every figure to the card in the middle of the drawing, once for each pass. That breaks a pass into pieces and cost 2 to 4 ms per picture. Here they are worked out and sent once, before anything is drawn.
 // The result is the same as drawing everything: same grid, same depth. If things change too often, or in any other scene (portraits), it says false and the Painter draws everything as before.
-const N = 4096, PAD = 256, M = N + 2 * PAD, REST = 90, PARTS = 6, DEEP = 6, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+const N = SUNMAP, PAD = N / 16, M = N + 2 * PAD, REST = 90, PARTS = 6, DEEP = 6, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const R = V().crossVectors(SUN, V(0, 0, 1)).normalize(), Q = V().crossVectors(R, SUN).normalize(), abs = Math.abs, round = Math.round;
 class Still { // one still map: where it is, what is in it
-  constructor(i) { const d = new T.DepthTexture(M, M, T.UnsignedIntType); d.minFilter = d.magFilter = T.NearestFilter; this.i = i; this.rt = new T.WebGLRenderTarget(M, M, { depthTexture: d, format: T.RedFormat }); this.c = new T.OrthographicCamera(-1, 1, 1, -1, 1, 90); this.c.up.set(0, 0, 1); this.c.layers.set(1); this.vp = new T.Matrix4(); this.set = 0; this.none(); }
+  constructor(i) { const d = new T.DepthTexture(M, M, SUNBITS); d.minFilter = d.magFilter = T.NearestFilter; this.i = i; this.rt = new T.WebGLRenderTarget(M, M, { depthTexture: d, format: T.RedFormat }); this.c = new T.OrthographicCamera(-1, 1, 1, -1, 1, 90); this.c.up.set(0, 0, 1); this.c.layers.set(1); this.vp = new T.Matrix4(); this.set = 0; this.none(); }
   bare(r) { // only the depth is wanted: the colour that three.js insists on is taken off again (21 MB)
     r.setRenderTarget(this.rt); if (this.set) return; this.set = 1; const gl = r.getContext(), t = r.properties.get(this.rt.texture).__webglTexture; gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); if (t) gl.deleteTexture(t);
   }

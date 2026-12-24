@@ -1,5 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import { U, NOISE, LIGHT } from './look.js';
+import { LEAN } from './shelf.js';
+const SHEET = LEAN ? 2048 : 4096; // how wide a sheet of spell pictures is
 // How spells are drawn. Every shape is one smooth field cut into flat steps: a coloured edge, the colour itself, a light tone and a hot core.
 // Colours above 1 glow (see mB in look.js). Shared numbers: uStand is how far upright things lean toward the camera.
 export const M = { uStand: { value: .62 }, uBook: { value: Array.from({ length: 24 }, () => new T.Vector4(0, 0, 0, 0)) }, tA: { value: null }, tB: { value: null } };
@@ -35,8 +37,8 @@ export const cardMat = () => new T.ShaderMaterial({ ...PREMULT, uniforms: { uSee
   if(k==11){ float x=p.x+(v2(vec2(p.y*3.,S*9.+floor(u*6.)))-.5)*.55+(v2(vec2(p.y*9.,S*5.+floor(u*6.)))-.5)*.2; return .9-abs(x)*(9.+u*20.)-u*.5; }
   float q=v2(p*7.+S*9.); return (q-.72)*4.*(1.-u)-r*.3; }
  vec4 cub(float v){ vec4 n=vec4(1.,2.,3.,4.)-v,s=n*n*n; float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x; return vec4(x,y,z,6.-x-y-z)/6.; }
- float tap(sampler2D t,vec2 uv,vec2 lo,vec2 hi){ vec2 q=uv*4096.-.5,f=fract(q); q-=f; vec4 X=cub(f.x),Y=cub(f.y); vec4 g=vec4(q.x-.5,q.x+1.5,q.y-.5,q.y+1.5),s=vec4(X.xz+X.yw,Y.xz+Y.yw),h=(g+vec4(X.yw,Y.yw)/s+vec4(.5))/4096.; h=vec4(clamp(h.xy,lo.x,hi.x),clamp(h.zw,lo.y,hi.y)); float a=s.x/(s.x+s.y),b=s.z/(s.z+s.w); return mix(mix(textureLod(t,h.yw,0.).r,textureLod(t,h.xw,0.).r,a),mix(textureLod(t,h.yz,0.).r,textureLod(t,h.xz,0.).r,a),b); }
- float cellAt(float i,vec2 p){ float s=floor(i/256.),k=i-s*256.; vec2 o=vec2(mod(k,16.),floor(k/16.))/16.; vec2 q=vec2(p.x*.5+.5,.5-p.y*.5); vec2 uv=o+clamp(q,.004,.996)/16.; return s<.5?tap(tA,uv,o+.0002,o+.0623):tap(tB,uv,o+.0002,o+.0623); }
+ float tap(sampler2D t,vec2 uv,vec2 lo,vec2 hi){ vec2 q=uv*${SHEET}.-.5,f=fract(q); q-=f; vec4 X=cub(f.x),Y=cub(f.y); vec4 g=vec4(q.x-.5,q.x+1.5,q.y-.5,q.y+1.5),s=vec4(X.xz+X.yw,Y.xz+Y.yw),h=(g+vec4(X.yw,Y.yw)/s+vec4(.5))/${SHEET}.; h=vec4(clamp(h.xy,lo.x,hi.x),clamp(h.zw,lo.y,hi.y)); float a=s.x/(s.x+s.y),b=s.z/(s.z+s.w); return mix(mix(textureLod(t,h.yw,0.).r,textureLod(t,h.xw,0.).r,a),mix(textureLod(t,h.yz,0.).r,textureLod(t,h.xz,0.).r,a),b); }
+ float cellAt(float i,vec2 p){ float s=floor(i/256.),k=i-s*256.; vec2 o=vec2(mod(k,16.),floor(k/16.))/16.; vec2 q=vec2(p.x*.5+.5,.5-p.y*.5); vec2 uv=o+clamp(q,.004,.996)/16.; vec2 lo=o+.8/${SHEET}.,hi=o+.0625-.8/${SHEET}.; return s<.5?tap(tA,uv,lo,hi):tap(tB,uv,lo,hi); }
  float bolt(vec2 p,float u,float S){ float v=floor(S*3.99),w=mod(v+1.+floor(S*13.),4.); return cellAt(bk.x+(u<.16?v*3.:u<.30?v*3.+1.:u<.38?v*3.+2.:u<.55?w*3.:u<.75?w*3.+1.:w*3.+2.),p); }
  // a ball with something moving inside. K: which kind
  vec4 ball(vec2 p,float S,int K,vec3 c,vec3 dk){ float t=uTime,r=length(p),R=.60,q=r/R,an=atan(p.y,p.x); vec3 n=vec3(p/R,sqrt(max(0.,1.-q*q))); float ca=cos(t*1.3+S*9.),sa=sin(t*1.3+S*9.); vec3 m=vec3(ca*n.x+sa*n.z,n.y,ca*n.z-sa*n.x); vec2 g=vec2(atan(m.x,m.z)*.9,m.y*1.6); float f=-1.;

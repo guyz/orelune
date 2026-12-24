@@ -3,6 +3,7 @@ import { U, VIEW } from './look.js';
 import { M, KINDS, cardMat, surfMat, bandMat, markMat, gemMat } from './magic_look.js';
 import { SKY } from './film.js';
 import { fault, part } from './safe.js';
+import { LEAN } from './shelf.js';
 import { SOFT, PETAL, STREAK, RING, STAR, PUFF, EMBER } from './fx.js';
 // G.magic: the drawing kit every skill and spell is made of. All shapes live in pools that are built once; magic_api.md in the notes lists every call.
 const TAU = Math.PI * 2, rr = (a, b) => a + (b - a) * Math.random(), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, out3 = u => 1 - (1 - clamp(u)) ** 3, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -38,7 +39,7 @@ export class Magic {
   // the painted sheets: they replace the stand-in drawings as soon as they are here
   async paint() {
     try { const at = f => new URL('../assets/' + f, import.meta.url), info = await (await fetch(at('spells.json'))).json(), sheet = async f => { const b = new Blob([await (await fetch(at(f))).arrayBuffer()], { type: 'image/webp' }), im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new T.Texture(im); Object.assign(t, { format: T.RedFormat, type: T.UnsignedByteType, colorSpace: T.NoColorSpace, flipY: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, unpackAlignment: 1, needsUpdate: true }); this.G.P.r?.initTexture?.(t); im.close?.(); return t; };
-      const [a, b] = await Promise.all([sheet('spells_a.webp'), sheet('spells_b.webp')]); M.tA.value = a; M.tB.value = b; for (const k in info) if (BOOKS[k]) M.uBook.value[BOOKS[k].i].set(...info[k]); this.painted = 1;
+      const s = LEAN ? '_s' : '', a = await sheet(`spells_a${s}.webp`), b = await sheet(`spells_b${s}.webp`); // phones get sheets of half the size, and never two at once: unpacked, a large one takes 64 MB M.tA.value = a; M.tB.value = b; for (const k in info) if (BOOKS[k]) M.uBook.value[BOOKS[k].i].set(...info[k]); this.painted = 1;
     } catch (e) { console.warn('spell pictures missing, drawing stand-ins', e.message); }
   }
   // ---------- into the game's own steps ----------

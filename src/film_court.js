@@ -147,6 +147,6 @@ class CourtFilm extends WildFilm {
 }
 export const LINES = Object.fromEntries(Object.entries(SCENE).map(([k, s]) => [k, s.said]));
 export async function filmCourt(G, id, done) {
-  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id), ...{ dusk: ['night'], queen: ['palace'], home: ['palace', 'umbrel', 'fen'] }[id].map(z => G.ready(z))];
+  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id), ...{ dusk: ['night', 'land'], queen: ['palace'], home: ['palace', 'umbrel', 'fen', 'keep', 'land'] }[id].map(z => G.ready(z))];
   await Promise.all([new Promise(r => setTimeout(r, 450)), Promise.race([Promise.all(want.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, 9000))])]); G.waits = false; return new CourtFilm(G, id, done);
 }

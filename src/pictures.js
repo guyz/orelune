@@ -4,11 +4,17 @@ import { Actor, CARRY } from './rig.js';
 import { face, daylight } from './faces.js';
 import { U, VIEW } from './look.js';
 export const CHAPTERS = [
-  { id: 'dimming', name: 'The Dimming', line: 'Every lantern on the river goes out in one breath.', lvl: 1 },
-  { id: 'climb', name: 'The Climb', line: 'A cold light burns in a keep that has stood empty for sixty years.', lvl: 5 },
-  { id: 'wilds', name: 'The Wilds', line: 'A flame that cannot drown, and glass that does not crack.', lvl: 7 },
-  { id: 'court', name: 'The Dark Court', line: 'A castle city in a land where morning never comes.', lvl: 13 },
+  { id: 'dimming', name: 'The Dimming', skips: 'From the beginning\nYou start at level 1', line: 'Every lantern on the river goes out in one breath.', lvl: 1 },
+  { id: 'climb', name: 'The Climb', skips: 'Skips chapter 1', line: 'A cold light burns in a keep that has stood empty for sixty years.', lvl: 5 },
+  { id: 'wilds', name: 'The Wilds', skips: 'Skips chapters 1 and 2', line: 'A flame that cannot drown, and glass that does not crack.', lvl: 7 },
+  { id: 'court', name: 'The Dark Court', skips: 'Skips chapters 1 to 3', line: 'A castle city in a land where morning never comes.', lvl: 13 },
 ];
+// what happened before a later chapter, told to somebody who starts there
+export const PASSED = {
+  climb: 'Every lantern on the river went out in one breath. You went under the north hill, beat the old thing that sat on the first lantern, and brought the light back to Mistwater Crossing. Now a cold light burns in a keep that has stood empty for sixty years.',
+  wilds: 'You brought the light back to Mistwater Crossing. Then you climbed to the empty keep and took over the watch from Lord Varrow, who had stood on its wall for sixty years. Beyond the mountain lies the land of night. Only a flame that cannot drown, in glass that does not crack, can burn there.',
+  court: 'In the marsh you found the flame that cannot drown, and in the old kilns the glass that does not crack. Together they make the one lantern that burns in the land of night. A queen lives there who wants to gather every light into one. The gate of dusk stands open.',
+};
 const W = 640, H = 680, INK = '#1b1220'; let sd = 1, g; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * R(), seed = n => { sd = n * 7919 + 13; };
 const wave = (o = 1) => { const p = Array.from({ length: 4 }, () => rr(0, 6.28)); return x => .5 * Math.sin(x * .011 * o + p[0]) + .28 * Math.sin(x * .031 * o + p[1]) + .14 * Math.sin(x * .083 * o + p[2]) + .08 * Math.sin(x * .21 * o + p[3]); };
 const poly = (P, fill, ink = 0, open) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (!open) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (ink) { g.lineWidth = ink; g.strokeStyle = INK; g.lineJoin = g.lineCap = 'round'; g.stroke(); } };

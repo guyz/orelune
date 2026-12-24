@@ -1,11 +1,20 @@
 import * as T from '../vendor/three.module.js';
-import { coarse } from './side.js';
+import { LEAN, Leaf, shelve, reader, free } from './shelf.js';
 // Reads the packed models written by art/export.py
 const cache = globalThis.__PACKS || {}, WEB = globalThis.__PACKED; // on the web the packs are squeezed (tools/web.mjs) and WEB.first says how many bytes the first valley takes
 export const packAt = n => `assets/${n}.bin${WEB ? '.gz' : ''}`;
+// a file into one block of the right size. Left to the browser it is collected in growing blocks and copied, which takes three times its size for a moment
+async function gather(stream, size) {
+  if (!stream || !size) return new Response(stream).arrayBuffer(); const R = stream.getReader(); let out = new Uint8Array(size), at = 0;
+  for (;;) { const { done, value: v } = await R.read(); if (done) break; if (at + v.length > out.length) { const w = new Uint8Array(Math.max(out.length * 2, at + v.length)); w.set(out); out = w; } out.set(v, at); at += v.length; if (v.byteLength === v.buffer.byteLength) free(v.buffer); }
+  return at === out.length ? out.buffer : out.buffer.slice(0, at);
+}
 async function bytes(name) {
   if (cache[name]) { const s = atob(cache[name]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
-  const r = await fetch(packAt(name)); if (!r.ok) throw new Error(`Could not load ${name}`); return WEB ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, o) { BAR.came(c.length); o.enqueue(c); } })).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer();
+  const r = await fetch(packAt(name)); if (!r.ok) throw new Error(`Could not load ${name}`); if (!WEB) return LEAN ? gather(r.body, +r.headers.get('content-length')) : r.arrayBuffer();
+  const came = r.body.pipeThrough(new TransformStream({ transform(c, o) { BAR.came(c.length); o.enqueue(c); } })), flat = s => s.pipeThrough(new DecompressionStream('gzip')); if (!LEAN) return new Response(flat(came)).arrayBuffer();
+  // the last four bytes of a squeezed file say how large its content is
+  return { squeezed: await new Response(came).blob(), open: async b => gather(flat(b.stream()), new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true)) };
 }
 export let MATS = [];
 // the bar of the loading picture: how many of the packs that the first valley needs are here. world.js reads two of them before main.js begins
@@ -16,32 +25,41 @@ export const turn = globalThis.MessageChannel ? () => new Promise(r => { const c
 // Long work that can pause (a generator: it says `yield` wherever it may stop). whole() runs it through in one go. slices() works on it for 8 ms at a time and gives the page a turn in between; while the picture is black it takes 40 ms at a time, because then somebody is waiting for it
 export const PACE = { dark: null }, whole = it => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
 export async function slices(it) { let t = performance.now(); for (;;) { const r = it.next(); if (r.done) return r.value; if (performance.now() - t > (PACE.dark?.() ? 40 : 8)) { await turn(); t = performance.now(); } } }
+// one list of points again, straight from its file (shelf.js asks for it on phones and tablets)
+const spots = (q, n, e) => { const p = new Float32Array(n * 3), [lx, ly, lz] = e.lo, [sx, sy, sz] = e.sc; for (let i = 0, j = 0; i < p.length; i += 3, j += 4) { p[i] = lx + q[j] / 65535 * sx; p[i + 1] = ly + q[j + 1] / 65535 * sy; p[i + 2] = lz + q[j + 2] / 65535 * sz; } return p; };
+// made out here on purpose: a function made inside packed() would keep the whole file alive
+const again = (kind, at, len) => f => new kind(f.b, f.o + at, len).slice(), spotsAt = (at, n, lo, sc) => f => spots(new Uint16Array(f.b, f.o + at, n * 4), n, { lo, sc });
+reader(async name => { let b = await bytes(name); if (b.open) b = await b.open(b.squeezed); return { b, o: 4 + new DataView(b).getUint32(0, true), turn }; });
 // the points as real numbers, with the box and the ball around them, all in one go
 function unpack(g, q, p, e) {
   const [lx, ly, lz] = e.lo, [sx, sy, sz] = e.sc, n = p.length; let ax = Infinity, ay = Infinity, az = Infinity, bx = -Infinity, by = -Infinity, bz = -Infinity, r = 0;
   for (let i = 0, j = 0; i < n; i += 3, j += 4) { p[i] = lx + q[j] / 65535 * sx; p[i + 1] = ly + q[j + 1] / 65535 * sy; p[i + 2] = lz + q[j + 2] / 65535 * sz; const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (z < az) az = z; if (z > bz) bz = z; }
   g.boundingBox = new T.Box3(new T.Vector3(ax, ay, az), new T.Vector3(bx, by, bz)); const c = g.boundingBox.getCenter(new T.Vector3()), { x: cx, y: cy, z: cz } = c; for (let i = 0; i < n; i += 3) { const x = p[i] - cx, y = p[i + 1] - cy, z = p[i + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; } g.boundingSphere = new T.Sphere(c, Math.sqrt(r));
 }
-export async function pack(name) {
-  const b = await bytes(name); await turn(); let t = performance.now(); const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n; if (h.mats.length > MATS.length) MATS = h.mats; const out = {};
+let turnOf = Promise.resolve(); // on a phone several files may be on their way, but only one at a time is unpacked
+export function pack(name, list) { // list: only take note of what is in it. The shapes come when a place is put together (shelf.js)
+  if (!LEAN) return bytes(name).then(b => packed(name, b)); return bytes(name).then(q => { const p = turnOf.then(async () => packed(name, q.open ? await q.open(q.squeezed) : q, list)); turnOf = p.catch(() => 0); return p; }); }
+async function packed(name, b, list) {
+  const kept = []; await turn(); let t = performance.now(); const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n; if (h.mats.length > MATS.length) MATS = h.mats; const out = {};
   for (const e of h.items) {
     if (performance.now() - t > (PACE.dark?.() ? 40 : 5)) { await turn(); t = performance.now(); }
     const g = new T.BufferGeometry(), q = new Uint16Array(b, o + e.pos, e.nv * 4), p = new Float32Array(e.nv * 3);
     unpack(g, q, p, e);
-    const cut = coarse() ? a => a.slice() : a => a; // on a phone every list is taken out by itself, so the packed points can go
-    g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(cut(new Int8Array(b, o + e.nrm, e.nv * 4)), 4, true)); g.setAttribute('col', new T.BufferAttribute(cut(new Uint8Array(b, o + e.col, e.nv * 4)), 4, true)); g.setAttribute('meta', new T.BufferAttribute(cut(new Uint8Array(b, o + e.meta, e.nv * 4)), 4, true)); g.setAttribute('hl', new T.BufferAttribute(cut(new Int16Array(b, o + e.hl, e.nv)), 1, true));
-    if (e.si !== undefined) { g.setAttribute('skinIndex', new T.BufferAttribute(cut(new Uint8Array(b, o + e.si, e.nv * 4)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(cut(new Uint8Array(b, o + e.sw, e.nv * 4)), 4, true)); }
-    g.setIndex(new T.BufferAttribute(cut(e.i32 ? new Uint32Array(b, o + e.idx, e.ni) : new Uint16Array(b, o + e.idx, e.ni)), 1)); if (e.kind === 'human') { await turn(); await slices(visage(g, e)); await turn(); t = performance.now(); } out[e.name] = { geo: g, info: e };
+    // on a phone every list is taken out by itself, so the packed points can go, and it knows its place in the file
+    const put = (kind, at, len, size, norm, make) => { if (!LEAN) return new T.BufferAttribute(make ? p : new kind(b, o + at, len), size, norm); const l = new Leaf(make ? p : new kind(b, o + at, len).slice(), size, norm, name, make || again(kind, at, len)); kept.push(l); return l; };
+    g.setAttribute('position', put(Float32Array, 0, 0, 3, false, spotsAt(e.pos, e.nv, e.lo, e.sc))); g.setAttribute('normal', put(Int8Array, e.nrm, e.nv * 4, 4, true)); g.setAttribute('col', put(Uint8Array, e.col, e.nv * 4, 4, true)); g.setAttribute('meta', put(Uint8Array, e.meta, e.nv * 4, 4, true)); g.setAttribute('hl', put(Int16Array, e.hl, e.nv, 1, true));
+    if (e.si !== undefined) { g.setAttribute('skinIndex', put(Uint8Array, e.si, e.nv * 4, 4, false)); g.setAttribute('skinWeight', put(Uint8Array, e.sw, e.nv * 4, 4, true)); }
+    g.setIndex(put(e.i32 ? Uint32Array : Uint16Array, e.idx, e.ni, 1, false)); if (e.kind === 'human') { await turn(); await slices(visage(g, e)); await turn(); t = performance.now(); } if (list) for (const l of [...Object.values(g.attributes), g.index]) l.drop?.(); out[e.name] = { geo: g, info: e };
   }
-  return out;
+  for (const l of kept) l.lent = 0; shelve(name, kept); if (LEAN) free(b); return out;
 }
 // A much lighter triangle list over the same points, for casting shadows: points that share a small cube become one.
 export function lite(g, cell) {
-  if (g.userData.lite) return g.userData.lite; const p = g.attributes.position.array, ix = g.index.array, n = p.length / 3, rep = new Uint32Array(n), b = g.boundingBox.min; let size = 1024; while (size < n * 2) size *= 2; const mask = size - 1, slot = new Int32Array(size).fill(-1), q = new Int32Array(n * 3);
+  if (g.userData.lite) return g.userData.lite; const p = g.attributes.position.array, ix = g.index.array; if (g.attributes.position.blank || g.index.blank) return g.index; /* its file is still on the way: the full list does the same */ const n = p.length / 3, rep = new Uint32Array(n), b = g.boundingBox.min; let size = 1024; while (size < n * 2) size *= 2; const mask = size - 1, slot = new Int32Array(size).fill(-1), q = new Int32Array(n * 3);
   for (let i = 0; i < n; i++) { const j = i * 3, x = q[j] = (p[j] - b.x) / cell | 0, y = q[j + 1] = (p[j + 1] - b.y) / cell | 0, z = q[j + 2] = (p[j + 2] - b.z) / cell | 0; let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & mask; for (;;) { const r = slot[h]; if (r < 0) { slot[h] = rep[i] = i; break; } if (q[r * 3] === x && q[r * 3 + 1] === y && q[r * 3 + 2] === z) { rep[i] = r; break; } h = h + 1 & mask; } }
   const m = ix.length / 3; size = 1024; while (size < m * 2) size *= 2; const mk = size - 1, seen = new Int32Array(size).fill(-1), key = new Uint32Array(m * 3), out = new Uint32Array(m * 3); let k = 0; // k: numbers written, three for each triangle that is kept
   for (let i = 0; i < ix.length; i += 3) { const a = rep[ix[i]], c = rep[ix[i + 1]], d = rep[ix[i + 2]]; if (a === c || c === d || a === d) continue; const lo = Math.min(a, c, d), hi = Math.max(a, c, d), mi = a + c + d - lo - hi; let h = (Math.imul(lo, 73856093) ^ Math.imul(mi, 19349663) ^ Math.imul(hi, 83492791)) & mk, old = 0; for (;;) { const r = seen[h]; if (r < 0) break; if (key[r] === lo && key[r + 1] === mi && key[r + 2] === hi) { old = 1; break; } h = h + 1 & mk; } if (old) continue; seen[h] = k; key[k] = lo; key[k + 1] = mi; key[k + 2] = hi; out[k] = a; out[k + 1] = c; out[k + 2] = d; k += 3; }
-  return g.userData.lite = new T.BufferAttribute(n > 65535 ? out.slice(0, k) : Uint16Array.from(out.subarray(0, k)), 1);
+  if (LEAN) for (const q of [g.attributes.position, g.index]) if (q.lent > 0) q.lent--; const l = n > 65535 ? out.slice(0, k) : Uint16Array.from(out.subarray(0, k)), a = new T.BufferAttribute(l, 1); return g.userData.lite = a;
 }
 
 // Finds the drawn pieces of a face (lids, irises, brows, mouth) and writes down how each point moves when the face does.

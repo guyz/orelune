@@ -13,6 +13,8 @@ export class Slots {
   peek(i) { return whole(parse(get(keyOf(i))), this.o.base()) || whole(parse(get(keyOf(i) + '-back')), this.o.base()); }
   get last() { const n = parse(get(LAST)); if (ok(n) && this.peek(n)) return n; let b = -1, t = -1; for (let i = 0; i < N; i++) { const s = this.peek(i); if (s && (s.when || 0) > t) { t = s.when || 0; b = i; } } return b; }
   get empty() { for (let i = 0; i < N; i++) if (!this.peek(i)) return i; return -1; }
+  // the place of a chapter that somebody only looked at: started with Skip ahead and left again within three minutes. The next try takes it, so trying never fills all three places
+  get tried() { for (let i = 0; i < N; i++) { const s = this.peek(i); if (s?.skip && (s.time || 0) < 180) return i; } return -1; }
   get gone() { return this.bin ? this.bin.i : -1; }
   list() {
     return Array.from({ length: N }, (_, i) => { const s = this.peek(i); if (!s) return null; const t = Math.max(0, s.time || 0), h = t / 3600 | 0, m = t / 60 % 60 | 0, l = levelOf(s), id = CALLINGS[s.calling] ? s.calling : 'warden';

@@ -72,7 +72,7 @@ html.small .seat b{font-size:.92rem}html.small .gift5{display:none}html.small .p
 html.small .help .hr{grid-template-columns:auto 1fr}
 /* the title page */
 html.small .title{top:3%}html.small #start .choose{bottom:calc(var(--sb) + 1.6rem)}html.small #start .choose{gap:.7rem;left:var(--sl);right:var(--sl)}html.small #start .choose button{font-size:1.18rem;padding:.25rem 1rem}html.small #start h1{transform:scale(.82)}
-html.small .tales{flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;touch-action:pan-x;bottom:calc(var(--sb) + .4rem);padding:1rem calc(var(--sl) + 1rem) 0;scrollbar-width:none;gap:1rem;align-items:center}html.small .tales .tale{flex:none;zoom:.84}html.small .tales::after{display:none}html.small .tales>button{flex:none;order:-1}html.small .tales:not(.off)~*{pointer-events:none}
+html.small .tales{flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;touch-action:pan-x;bottom:calc(var(--sb) + .4rem);padding:1rem calc(var(--sl) + 1rem) 0;scrollbar-width:none;gap:1rem;align-items:center}html.small .tales .tale{flex:none;zoom:.76}html.small .tales .pic{height:14.6rem}html.small .about{top:.7rem;width:auto;white-space:nowrap}html.small .about h2{height:2.9rem}html.small .about p{font-size:1.12rem}html.small .tales::after{display:none}html.small .tales>button{flex:none;order:-1}html.small .tales:not(.off)~*{pointer-events:none}
 html.small .trips{bottom:auto;top:.8rem;max-height:calc(97*var(--h));overflow:hidden auto;scrollbar-width:none}html.small .trips3{gap:1rem;zoom:.86}
 #start.low h1{opacity:0;transition:opacity .25s}html.small #start h1{transform:scale(.72);transform-origin:50% 0}
 /* who carries the lantern: all six callings fit side by side in two columns */
@@ -85,3 +85,5 @@ html.small #hero .named{left:calc(var(--sl) + .8rem);top:4.9rem;bottom:auto}
 /* names under the skills and on their cards */
 html.small .skill>b{font-size:.86rem;line-height:1rem;letter-spacing:-.03em}html.small .skill{grid-template-columns:2.9rem 1fr;column-gap:.4rem;padding-left:.4rem}html.small .seat b{white-space:normal;text-align:center;line-height:1.05rem;max-width:7rem}
 .touch .help .kk{width:3.6rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem}.touch .help .kk:has(kbd~kbd) kbd,.touch .help .kk:has(:nth-child(2) kbd) kbd{width:1.65rem!important;height:1.65rem!important;padding:.15rem;margin:0}
+
+html.small #wait.word{gap:.6rem}html.small #wait.word .lamp{width:4.6rem;height:6.5rem;margin-top:-.6rem}html.small #wait.word p{width:auto;max-width:44rem;margin:0}
