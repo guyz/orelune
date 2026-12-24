@@ -161,7 +161,8 @@ class CoastFilm extends WildFilm {
   }
 }
 export const LINES = Object.fromEntries(Object.entries(SCENE).map(([k, s]) => [k, s.said]));
+const soon = (list, s) => Promise.race([Promise.all(list.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, s * 1000))]); // waits for all of them, but never longer than s seconds
 export async function filmCoast(G, id, done) {
-  if (!SCENE[id] || !G.coast?.light && G.W.zone === 'light') return false; G.ui.menu = null; G.fadeT = 1; G.waits = true; const want = [G.snd.want?.(id), G.snd.want?.('light'), G.snd.wantSay?.(id), G.ready('light'), ...(id === 'lamp' ? [G.ready('coast'), fleet()] : [])];
-  await Promise.all([new Promise(r => setTimeout(r, 450)), Promise.race([Promise.all(want.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, 9000))])]); G.waits = false; return new CoastFilm(G, id, done);
+  if (!SCENE[id] || !G.coast?.light && G.W.zone === 'light') return false; G.ui.menu = null; G.fadeT = 1; G.waits = true; const want = [G.snd.want?.(id), G.snd.want?.('light'), G.snd.wantSay?.(id)], places = [G.ready('light'), ...(id === 'lamp' ? [G.ready('coast'), fleet()] : [])];
+  await Promise.all([new Promise(r => setTimeout(r, 450)), soon(want, 9), soon(places, 40)]); G.waits = false; return new CoastFilm(G, id, done);
 }

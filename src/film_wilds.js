@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.js';
+import { waiting } from './wait.js';
 import { Film, SKY } from './film.js';
 import { ClimbFilm } from './film_climb.js';
 import { move, clamp, lerp, ss, damp } from './rig.js';
@@ -95,7 +96,8 @@ export class WildFilm extends ClimbFilm {
   }
   stop() { const G = this.G; if (G.film !== this) return; const done = this.done, [zone, x, y, yaw] = this.back; this.done = null; for (const f of [...G.foes]) G.remove(f); this.v = null; if (this.bulb) G.S.remove(this.bulb); Film.prototype.stop.call(this); G.playing = true; G.a.gaze = null; if (zone === 'land') { G.enter('land', x, y, yaw, true); done?.(); } else { const L = G.wilds.level; G.enter(zone, x, y, yaw, true); if (zone === 'choir' && L === 0) G.wilds.setLevel(0, true); done?.(); } G.mood = structuredClone(G.mood); G.fade = 1; G.fadeT = 0; }
 }
+const soon = (list, s) => Promise.race([Promise.all(list.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, s * 1000))]); // waits for all of them, but never longer than s seconds
 export async function filmWilds(G, id, done) {
-  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id)]; if (id === 'spread') want.push(G.ready('land'), G.ready('keep'), G.ready('choir'), G.ready('furnace')); if (id === 'vessel') want.push(G.ready('land'), G.ready('fen'), G.ready('flats'));
-  await Promise.all([new Promise(r => setTimeout(r, 450)), Promise.race([Promise.all(want.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, 6000))])]); G.waits = false; return new WildFilm(G, id, done);
+  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id)], places = ({ spread: ['land', 'keep', 'choir', 'furnace'], vessel: ['land', 'fen', 'flats'], lure: ['choir'], kiln: ['furnace'] }[id] || []).map(z => G.ready(z));
+  await waiting(Promise.all([new Promise(r => setTimeout(r, 450)), soon(want, 6), soon(places, 40)]), ''); G.waits = false; return new WildFilm(G, id, done);
 }

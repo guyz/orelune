@@ -1,3 +1,4 @@
+import { waiting } from './wait.js';
 import { Film, SKY } from './film.js';
 import { MOVES, move, clamp, lerp, ss, damp, CARRY } from './rig.js';
 import { PUFF, EMBER, SOFT } from './fx.js';
@@ -65,4 +66,5 @@ export class ClimbFilm extends Film {
   }
   stop() { const G = this.G, id = this.id, was = this.was; if (G.film !== this) return; for (const f of [...G.foes]) G.remove(f); this.men = []; this.v = null; const done = this.done; this.done = null; super.stop(); G.playing = true; if (id === 'gate') { G.enter('rise', R, 123.4, PI, true); done?.(); G.climb.tick0(); G.enter('rise', R, 123.4, PI, true); } else { done?.(); G.save.dusk = 0; G.enter('land', 2.2, -5.4, PI, false); } G.mood = structuredClone(G.mood); G.fade = 1; G.fadeT = 0; }
 }
-export async function filmClimb(G, id, done) { G.ui.menu = null; await Promise.race([Promise.all([G.snd.want?.(`film_${id}`), G.snd.wantSay?.(id), G.ready('rise'), id === 'relief' && G.ready('land')]), new Promise(r => setTimeout(r, 2500))]).catch(() => 0); return new ClimbFilm(G, id, done); }
+const soon = (list, s) => Promise.race([Promise.all(list.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, s * 1000))]); // waits for all of them, but never longer than s seconds
+export async function filmClimb(G, id, done) { G.ui.menu = null; await waiting(Promise.all([soon([G.snd.want?.(`film_${id}`), G.snd.wantSay?.(id)], 2.5), soon([G.ready('rise'), id === 'relief' && G.ready('land')], 40)]), ''); return new ClimbFilm(G, id, done); }

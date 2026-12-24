@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.js';
+import { waiting } from './wait.js';
 import { Film, SKY } from './film.js';
 import { WildFilm } from './film_wilds.js';
 import { move, clamp, lerp, ss, damp } from './rig.js';
@@ -146,7 +147,8 @@ class CourtFilm extends WildFilm {
   }
 }
 export const LINES = Object.fromEntries(Object.entries(SCENE).map(([k, s]) => [k, s.said]));
+const soon = (list, s) => Promise.race([Promise.all(list.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, s * 1000))]); // waits for all of them, but never longer than s seconds
 export async function filmCourt(G, id, done) {
-  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id), ...{ dusk: ['night', 'land'], queen: ['palace'], home: ['palace', 'umbrel', 'fen', 'keep', 'land'] }[id].map(z => G.ready(z))];
-  await Promise.all([new Promise(r => setTimeout(r, 450)), Promise.race([Promise.all(want.map(p => Promise.resolve(p).catch(() => 0))), new Promise(r => setTimeout(r, 9000))])]); G.waits = false; return new CourtFilm(G, id, done);
+  G.ui.menu = null; G.fadeT = 1; G.waits = true; const S = SCENE[id], want = [G.snd.want?.(S.music), G.snd.wantSay?.(id)], places = { dusk: ['night', 'land'], queen: ['palace'], home: ['palace', 'umbrel', 'fen', 'keep', 'land'] }[id].map(z => G.ready(z));
+  await waiting(Promise.all([new Promise(r => setTimeout(r, 450)), soon(want, 9), soon(places, 40)]), ''); G.waits = false; return new CourtFilm(G, id, done);
 }
