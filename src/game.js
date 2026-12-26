@@ -357,7 +357,7 @@ export class Game {
   // It steps back a little in a fight and while riding, and more for whatever needs room: a great foe, a place that is shown, a wide task, two fingers
   // she stands where the hook is thrown across a gap: the ring on the other side, so that the picture shows both
   across() { const p = this.a.pos, ox = this.W.place?.ox || 0; if (!this.save.know?.includes('hook')) return null; for (const h of this.hooks || []) if (h.on !== 0 && h.on !== false && h.from) for (const [x, y, z] of h.from) if (Math.hypot(x + ox - p.x, y - p.y) < 3.6 && Math.abs((z ?? p.z) - p.z) < 1.6 && Math.hypot(h.x - p.x, h.y - p.y) > 5 && this.toward(h)) return h; return null; }
-  toward(h) { const a = this.a, d = yawTo(h.x - a.pos.x, h.y - a.pos.y) - a.yaw; return Math.cos(d) > -.3; } // not with her back to it, so that she is not sent back right after a landing
+  toward(h) { const a = this.a, o = this.landed; if (!o) return true; if (Math.hypot(o.x - a.pos.x, o.y - a.pos.y) > 6 || o.zone !== this.W.zone) { this.landed = null; return true; } return Math.cos(yawTo(h.x - a.pos.x, h.y - a.pos.y) - a.yaw) > .5; } // right after a landing only when she turns round to it, so that nothing sends her back
   nearer(dt) {
     if (!LEAN) return; const k = clamp(innerHeight / 560, .7, 1), z = this.cine?.zoom || this.zoomT, room = !this.playing || this.film ? 1 : Math.max(clamp((z - 12.1) / 2.4), this.bossFoe && !this.bossFoe.dead ? .7 : 0, this.fighting ? .38 : 0, this.ride?.on ? .3 : 0, this.overK || 0), to = lerp(k, 1, room);
     this.lensK = this.film || this.fade > .97 ? to : damp(this.lensK, to, to > this.lensK ? 2.2 : 1.1, dt);

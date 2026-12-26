@@ -160,9 +160,12 @@ export function waterMat() {
 // ---------- finishing passes: ink lines, bloom, colour, smoothing ----------
 const FS = 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const SOFT = { value: LEAN ? 1 : 0 };
+// A value that is the same all over a triangle is read from its last corner, but Apple's chips read it from the first. Safari and Chrome then write a new list of corners for every
+// single draw in every picture. In a wide view of the mountains that took 1.8 GB, and the phone closed the page. No triangle of ours has corners that differ, so the first one will do
+const first = g => { try { const e = g.getExtension('WEBGL_provoking_vertex'); e?.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL); } catch { /* the slower way works too */ } };
 export class Painter {
   constructor(canvas) {
-    const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); r.autoClear = false; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; this.quality = 1; hook(r.getContext());
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); r.autoClear = false; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; this.quality = 1; first(r.getContext()); canvas.addEventListener('webglcontextrestored', () => first(r.getContext())); hook(r.getContext());
     const dt = new T.DepthTexture(SUNMAP, SUNMAP, SUNBITS); dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; this.sh = new T.WebGLRenderTarget(SUNMAP, SUNMAP, { depthTexture: dt, format: T.RedFormat }); U.uShadow.value = dt; this.sc = new T.OrthographicCamera(-18, 18, 18, -18, 1, 90); this.sc.up.set(0, 0, 1); this.sc.layers.set(1); this.cast = castMat();
     this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.qs = new T.Scene(); this.qs.add(this.q); this.qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); const S = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FS, fragmentShader: 'precision highp float; in vec2 vUv; out vec4 o;' + f, uniforms: u, depthTest: false, depthWrite: false });
     this.mB = S('uniform sampler2D t,tM; uniform vec2 d; void main(){ vec3 s=vec3(0.),e=vec3(0.); for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){ vec2 p=vUv+(vec2(x,y)+.5)*d; s+=clamp(texture(t,p).rgb-1.,0.,2.); e+=clamp(texture(tM,p).rgb-1.,0.,2.); } o=vec4((s+e*vec3(.85,1.18,2.0))/16.,1.); }', { t: { value: null }, tM: { value: null }, d: { value: new T.Vector2() } });

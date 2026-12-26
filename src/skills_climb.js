@@ -368,7 +368,7 @@ function launch(G, S, h) {
   h.far = l > 5 || dz < -1.5; h.dur = clamp(Math.hypot(l, dz) / 18.5, .34, .82); flow(a, 'ringpull', { drive: h.drive, hold: true }); G.snd.play('zip'); G.shake(.14); roll(G, p.x, p.y, p.z, 9, 2.8, { dir: Math.atan2(-d.y, -d.x), spread: 1.3 }); mg(G, 'wind', p.x, p.y, 3, 1, .6); G.fx.burst({ x: p.x, y: p.y, z: p.z + .1 }, 8, { shape: STREAK, c: [1, .86, .55], v: 5, up: 1, g: 4, dir: Math.atan2(-d.y, -d.x), spread: 1.2, s: .04, life: .25 });
 }
 function touchdown(G, S, h) {
-  const a = G.a, p = a.pos; p.copy(h.p3); if (h.f) { G.W.slide(p, a.r, a); p.z = zAt(G, p.x, p.y, h.p3.z + .3); } h.k = 'land'; h.t = 0; roll(G, p.x, p.y, p.z, h.far ? 14 : 9, h.far ? 3.6 : 2.8, { s: h.far ? 1.15 : .9 }); mg(G, 'wind', p.x, p.y, h.far ? 3.6 : 2.6, 1, .7);
+  const a = G.a, p = a.pos; p.copy(h.p3); if (h.r) G.landed = { x: p.x, y: p.y, zone: G.W.zone }; if (h.f) { G.W.slide(p, a.r, a); p.z = zAt(G, p.x, p.y, h.p3.z + .3); } h.k = 'land'; h.t = 0; roll(G, p.x, p.y, p.z, h.far ? 14 : 9, h.far ? 3.6 : 2.8, { s: h.far ? 1.15 : .9 }); mg(G, 'wind', p.x, p.y, h.far ? 3.6 : 2.6, 1, .7);
   if (h.f) { const f = h.f; a.inv = Math.max(a.inv, .3); G.snd.play('big'); G.shake(.3); if (!f.dead) G.hit(f, 1.6 * G.mul, { x: h.dx, y: h.dy }, 5, 2, { free: 1, fire: h.fire }); }
   else { G.snd.play('land'); G.shake(.16); flow(a, h.far ? 'landhard' : 'land', { slow: h.far ? .95 : 1.15, free: h.far ? .20 : .16, drive: h.drive }); a.hop = null; h.r.done?.(G); }
   // from level 6 she lands in a ring of light that throws small creatures back
