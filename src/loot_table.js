@@ -131,7 +131,7 @@ export function roll(o, rnd = Math.random) { // o: { lvl, zone, from, luck, own,
   if (s === 'arm') {
     const L = WEAPONS.map(w => [w, `${w.kind}_${w.id}`]).filter(([w, id]) => o.own?.includes(id) || early(w) && firstOf(id).l <= l + 1), mine = q => (o.arms?.includes(q[0].kind) ? q[0].kind === o.arm ? 7 : 2.2 : .8) * (o.own?.includes(q[1]) ? 1.4 : 1) * (firstOf(q[1]).l > l - 7 ? 1 : .5); it.b = pick(L, mine, rnd)[1];
   } else {
-    const L = Object.values(SETS).filter(q => q.parts[s] && (o.set ? q.id === o.set : q.lv <= Math.max(1, l) && (!q.great || r > 0))), S = pick(L.length ? L : [SETS.warden], q => (q.at.includes(o.zone) ? q.great ? 7 : 5 : q.great ? .35 : 1) * Math.exp(-Math.max(0, l - q.lv - 7) / 5) * (1 + 1.6 * Math.min(4, o.worn?.[q.id] || 0)), rnd); it.b = S.id; if (!S.parts[s]) it.s = s = Object.keys(S.parts)[0];
+    const L = Object.values(SETS).filter(q => q.parts[s] && (o.set ? q.id === o.set : q.lv <= Math.max(1, l) && (!q.great || r > 0))), S = pick(L.length ? L : [SETS.warden], q => (q.at.includes(o.zone) ? q.great ? 17 : 5 : q.great ? .6 : 1) * Math.exp(-Math.max(0, l - q.lv - (q.great ? 7 : 3)) / (q.great ? 5 : 2.6)) * (1 + (q.great ? 1.5 : .6) * Math.min(4, o.worn?.[q.id] || 0)), rnd); it.b = S.id; if (!S.parts[s]) it.s = s = Object.keys(S.parts)[0];
     const v = rnd() < .5 ? 0 : rnd() * S.dyes.length | 0; if (v) it.c = v;
   }
   const L = [...POOL[s]]; for (let n = r === 3 ? 3 : r; n > 0; n--) { const k = L.splice(rnd() * L.length | 0, 1)[0], b = BONUS[k], x = b.of(l) * (.72 + .28 * rnd()) * (1 + .12 * (r - 1)); it.m.push([k, b.pc ? Math.round(x * 1000) / 1000 : b.ten ? one(x) : Math.max(1, Math.round(x))]); }
