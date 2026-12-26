@@ -9,7 +9,7 @@ const AFTER = { wilds: 'loading2', court: 'loading3', coast: 'loading4' }; // wh
 const HOUSE = ['inside_a', 'inside_b'], OF = { rise: ['climb'], keep: ['climb'], fen: ['wilds'], choir: ['wilds'], flats: ['wilds'], furnace: ['wilds'], night: ['court'], umbrel: ['court'], palace: ['court'], well: ['court', 'wilds', 'climb'], coast: ['coast'], light: ['coast'] };
 export function thrift(G, LANDS) {
   const of = z => OF[z] || (z === 'inside' && G.save?.quests?.seven?.step === 'seek' ? ['court'] : []); // one of the ink children hides in a house
-  if (!LEAN) return; const W = G.W, MORE = { choir: ['climb_b'], flats: ['inside_b'], inside: ['climb_c', 'fen_b', 'kiln_b'] }, all = [...Object.values(LANDS).flat(2), ...HOUSE], files = (z, k) => of(z).flatMap(l => k === undefined ? LANDS[l].flat() : LANDS[l][k]), ways = [G.ready.bind(G)]; let at = 0;
+  if (!LEAN) return; SHELF.film = () => G.film; const W = G.W, MORE = { choir: ['climb_b'], flats: ['inside_b'], inside: ['climb_c', 'fen_b', 'kiln_b'] }, all = [...Object.values(LANDS).flat(2), ...HOUSE], files = (z, k) => of(z).flatMap(l => k === undefined ? LANDS[l].flat() : LANDS[l][k]), ways = [G.ready.bind(G)]; let at = 0;
   const need = z => { const L = new Set(files(z, 0)); if (z === 'inside') for (const n of HOUSE) L.add(n); else if (z === 'well' || !W.places[z]) for (const n of files(z)) L.add(n); if (!W.places[z]) for (const n of MORE[z] || []) L.add(n); return [...L]; }; // creatures always, the pieces only as long as the place is not built
   const lacks = n => SHELF.packs.has(n) && SHELF.live(n).some(l => l.gone && !l.own);
   G.cold = z => (z === 'land' || z === 'deep' ? [] : need(z)).some(lacks) || missing(W[z]).size > 0;
