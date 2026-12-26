@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import { LEAN, Leaf, shelve, reader, free } from './shelf.js';
+import { LEAN, Leaf, shelve, reader, free, sides } from './shelf.js';
 import { insist as retry } from './net.js';
 // Reads the packed models written by art/export.py
 const cache = globalThis.__PACKS || {}, WEB = globalThis.__PACKED; // on the web the packs are squeezed (tools/web.mjs) and WEB.first says how many bytes the first valley takes
@@ -32,6 +32,8 @@ export async function slices(it) { let t = performance.now(); for (;;) { const r
 const spots = (q, n, e) => { const p = new Float32Array(n * 3), [lx, ly, lz] = e.lo, [sx, sy, sz] = e.sc; for (let i = 0, j = 0; i < p.length; i += 3, j += 4) { p[i] = lx + q[j] / 65535 * sx; p[i + 1] = ly + q[j + 1] / 65535 * sy; p[i + 2] = lz + q[j + 2] / 65535 * sz; } return p; };
 // made out here on purpose: a function made inside packed() would keep the whole file alive
 const again = (kind, at, len) => f => new kind(f.b, f.o + at, len).slice(), spotsAt = (at, n, lo, sc) => f => spots(new Uint16Array(f.b, f.o + at, n * 4), n, { lo, sc });
+// a list of triangles out of its dense form (tools/light.mjs)
+const corners = (kind, at, n, p, near) => f => { const q = new Uint8Array(f.b, f.o + at, n * p), a = new kind(n), n2 = n * 2; let top = 0, v = 0; for (let i = 0; i < n; i++) { const e = q[i] | q[n + i] << 8 | (p > 2 ? q[n2 + i] << 16 : 0); if (near) { v = top - e; if (e === 0) top++; } else v += e & 1 ? -(e + 1 >> 1) : e >> 1; a[i] = v; } return a; };
 reader(async name => { let b = await bytes(name); if (b.open) b = await b.open(b.squeezed); return { b, o: 4 + new DataView(b).getUint32(0, true), turn }; });
 // the points as real numbers, with the box and the ball around them, all in one go
 function unpack(g, q, p, e) {
@@ -52,7 +54,7 @@ async function packed(name, b, list) {
     const put = (kind, at, len, size, norm, make) => { if (!LEAN) return new T.BufferAttribute(make ? p : new kind(b, o + at, len), size, norm); const l = new Leaf(make ? p : new kind(b, o + at, len).slice(), size, norm, name, make || again(kind, at, len)); kept.push(l); return l; };
     g.setAttribute('position', put(Float32Array, 0, 0, 3, false, spotsAt(e.pos, e.nv, e.lo, e.sc))); g.setAttribute('normal', put(Int8Array, e.nrm, e.nv * 4, 4, true)); g.setAttribute('col', put(Uint8Array, e.col, e.nv * 4, 4, true)); g.setAttribute('meta', put(Uint8Array, e.meta, e.nv * 4, 4, true)); g.setAttribute('hl', put(Int16Array, e.hl, e.nv, 1, true));
     if (e.si !== undefined) { g.setAttribute('skinIndex', put(Uint8Array, e.si, e.nv * 4, 4, false)); g.setAttribute('skinWeight', put(Uint8Array, e.sw, e.nv * 4, 4, true)); }
-    g.setIndex(put(e.i32 ? Uint32Array : Uint16Array, e.idx, e.ni, 1, false)); if (e.kind === 'human') { await turn(); await slices(visage(g, e)); await turn(); t = performance.now(); } if (list) for (const l of [...Object.values(g.attributes), g.index]) l.drop?.(); out[e.name] = { geo: g, info: e };
+    if (e.ip) { const f = { b, o }, side = (at, n, p, near) => { const again = corners(e.i32 ? Uint32Array : Uint16Array, at, n, p, near), l = new Leaf(again(f), 1, false, name, again); kept.push(l); return l; }; g.setIndex(side(e.idx, e.ni, e.ip, 1)); if (e.far) g.index.far = e.far.map(([at, n, err, p]) => Object.assign(side(at, n, p, 0), { err, near: g.index })); } else g.setIndex(put(e.i32 ? Uint32Array : Uint16Array, e.idx, e.ni, 1, false)); if (e.kind === 'human') { await turn(); await slices(visage(g, e)); await turn(); t = performance.now(); } if (list) for (const l of [...Object.values(g.attributes), ...sides(g.index)]) l.drop?.(); out[e.name] = { geo: g, info: e };
   }
   for (const l of kept) l.lent = 0; shelve(name, kept); if (LEAN) free(b); return out;
 }

@@ -2,10 +2,10 @@
 // The last KEEP places stay on the card, the valley always does, and so does everything that an older place shares with what is in use.
 // Nothing is let go on the way itself: the work waits until she has arrived, and then goes on for BIT milliseconds at a time, so no picture is late because of it.
 import { part } from './safe.js';
-import { LEAN } from './shelf.js';
+import { LEAN, sides } from './shelf.js';
 // On phones only the place she is in stays, and the valley goes too. A house or the shrine is small: whoever goes in there keeps the place outside.
 export const SMALL = z => z === 'inside' || z === 'deep';
-const KEEP = 4, HOME = 'land', BIT = 2, sent = o => o._listeners?.dispose?.length > 0, data = g => [...Object.values(g.attributes), g.index].filter(Boolean).map(a => a.data || a);
+const KEEP = 4, HOME = 'land', BIT = 2, sent = o => o._listeners?.dispose?.length > 0, data = g => [...Object.values(g.attributes), ...sides(g.index)].map(a => a.data || a);
 export class Far {
   constructor(G) { this.G = G; this.seen = []; this.out = []; this.told = { off: 0, times: 0, most: 0 }; }
   enter(zone) { // called on every way into another place

@@ -4,6 +4,7 @@ import { drawn, U } from './look.js';
 import { clamp, lerp, ss, damp, wrap, TOOL } from './rig.js';
 import { PETAL, STREAK, RING, STAR, PUFF, EMBER } from './fx.js';
 import { Things } from './items_world.js';
+import { trail } from './diary.js';
 // Everything Ara finds, opens, drinks and wears: coins that ring and roll, chests she kneels at, the flask and the tea, what hangs from her belt and the light of her lantern glass.
 // The rules (how much, how often, what it costs) stay in game.js. This file wraps loot, take, ground, unlock, drink and tea from the outside.
 const { V, Q, TAU } = TOOL, rr = (a, b) => a + (b - a) * Math.random(), yawTo = (x, y) => Math.atan2(x, -y), Z = V(0, 0, 1), _q = Q(), _v = V(), _w = V();
@@ -134,6 +135,7 @@ export class Items {
     if (l.charm) L.push({ k: 'moon', n: 1, rank: 3, s: 1.7, dz: .25, pay: () => { s.charm++; G.ui.toast('Moonsilver charm: +15 health', 'charm'); } }); if (l.strong) L.push({ k: 'strong', n: 1, rank: 3, s: 1.0, pay: () => G.wilds?.strongbox() }); if (l.glim) L.push({ k: 'glimmer', n: l.glim, rank: 3, s: 1.5, dz: .2, pay: () => { s.glim = (s.glim || 0) + l.glim; G.ui.toast(l.glim > 1 ? `${l.glim} glimmers` : 'Glimmer', 'glimmer'); } }); if (l.learn) L.push({ k: 'lens', n: 1, rank: 4, s: 1.35, pay: () => G.learn(l.learn) }); if (l.gear) { const h = this.k[l.gear], g = G.GEAR?.[l.gear]?.slot === 'glass'; L.push({ k: h ? l.gear : 'parcel', n: 1, rank: 4, s: g ? 1.05 : h ? 1.6 : 1, dz: h && !g ? .3 : 0, pay: () => G.give(l.gear) }); } return L;
   }
   open(c) {
+    trail('opening a chest');
     const G = this.G, a = G.a; if (this.sc) this.finish(true); if (!c.suit) this.suit(c); if (!c.suit) { c.suit = null; return; } c.open = .01; c.suit.z = c.z || 0; const quick = G.fighting || a.hop || G.bossFoe && !G.bossFoe.dead || G.film; const s = this.sc = { c, L: this.list(c.loot || {}), i: 0, t: 0, ph: 'walk', lid: 0, quick: !!quick, side: 0, zone: G.W.zone, visit: G.visit, glow: 0, hand: 0, rank: 1, visual: [] }; s.rank = Math.max(c.loot?.weapon ? 4 : 1, ...s.L.map(q => q.rank)); this.stopUse(); c.suit.box.add(this.heap); this.heap.position.set(0, 0, [.12, .10, .14, .12][c.suit.kind]); this.heap.scale.set(.92, .92, 1); this.heap.rotation.z = c.x; this.heap.visible = !!c.loot?.coins;
     if (quick) { s.ph = 'burst'; return; } s.cine = G.cine = { x: c.x, y: c.y + .15, t: 0, dur: 40, zoom: Math.min(G.zoom, 8.4) }; { const R = this.spot(c, .44, -.78), L = this.spot(c, -.44, -.78); s.side = G.W.free(R.x, R.y, .36) || !G.W.free(L.x, L.y, .36) ? 1 : -1; s.goal = s.side > 0 ? R : L; } s.face = (c.yaw ?? c.suit.box.rotation.z) + Math.PI + s.side * .26; a.act = null; a.buf = 0;
   }
