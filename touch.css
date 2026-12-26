@@ -111,3 +111,8 @@ html.small #wait.word{gap:.6rem}html.small #wait.word .lamp{width:4.6rem;height:
 .touch .craft kbd:not(.tk){display:none}html.slim .touch:has(.learn:not(.off)) .track{opacity:0!important}.touch:has(.learn:not(.off)) .prompt{opacity:0!important}
 
 html.small #menu:not(.shop,.hunts) nav.odd .x{grid-column:auto;flex-direction:column;gap:.05rem;height:min(4.5rem,calc((100*var(--h) - 6.8rem)/6))}html.small #menu:not(.shop,.hunts) nav.odd{gap:.05rem .2rem}html.small #menu:not(.shop,.hunts) nav.odd button{height:min(4.5rem,calc((100*var(--h) - 3.4rem)/7))}
+/* settings under a finger: every choice and every slider is as high as a fingertip, the drawn line stays thin */
+.touch .sets .row{min-height:3.2rem}.touch .sets .pick{padding:0;gap:.1rem}.touch .sets .pick span{padding:.72rem .6rem}.touch .sets .pick span::after{bottom:.5rem}.touch .sets .row input[type=range]{height:3rem;padding:1.3rem 0;background-clip:content-box;border-radius:0;box-shadow:none}.touch .sets .fps{margin-top:-.5rem}
+.touch .item button{min-height:3.1rem;min-width:4.4rem}
+.touch .post5::after{content:"";position:absolute;inset:-.1rem -1.5rem}
+html.slim .touch .sets .pick span,html.slim.touch .sets .pick span{padding:.72rem .28rem}.tip kbd.tk{margin-right:.4rem}
