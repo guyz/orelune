@@ -3,7 +3,8 @@ import { LEAN, Leaf, shelve, reader, free } from './shelf.js';
 import { insist as retry } from './net.js';
 // Reads the packed models written by art/export.py
 const cache = globalThis.__PACKS || {}, WEB = globalThis.__PACKED; // on the web the packs are squeezed (tools/web.mjs) and WEB.first says how many bytes the first valley takes
-export const packAt = n => `assets/${n}.bin${WEB ? '.gz' : ''}`;
+export const packAt = n => `assets/${LEAN && !/[?&]fine\b/.test(globalThis.location?.search || '') ? 'light/' : ''}${n}.bin${WEB ? '.gz' : ''}`; // phones and tablets read lighter copies of the same shapes (tools/light.mjs)
+const FULL = WEB && (LEAN && WEB.light || WEB.first);
 // a file into one block of the right size. Left to the browser it is collected in growing blocks and copied, which takes three times its size for a moment
 async function gather(stream, size) {
   if (!stream || !size) return new Response(stream).arrayBuffer(); const R = stream.getReader(); let out = new Uint8Array(size), at = 0;
@@ -21,7 +22,7 @@ async function once(name) {
 export let MATS = [];
 // the bar of the loading picture: how many of the packs that the first valley needs are here. world.js reads two of them before main.js begins
 export const BAR = { n: 0, of: 22, got: 0, step(p) { const i = document.querySelector('.load i'); this.n++; if (i && !WEB) i.style.width = `${Math.min(1, this.n / this.of) * 80}%`; return p; },
-  came(n) { const e = document.querySelector('.load'); if (!e?.isConnected || this.got >= WEB.first) return; this.got += n; const k = Math.min(1, this.got / WEB.first); e.firstElementChild.style.width = `${k * 80}%`; e.dataset.mb = k < 1 ? `${this.got / 1e6 | 0} of ${WEB.first / 1e6 | 0} MB` : ''; } };
+  came(n) { const e = document.querySelector('.load'); if (!e?.isConnected || this.got >= FULL) return; this.got += n; const k = Math.min(1, this.got / FULL); e.firstElementChild.style.width = `${k * 80}%`; e.dataset.mb = k < 1 ? `${this.got / 1e6 | 0} of ${FULL / 1e6 | 0} MB` : ''; } };
 // gives the page a turn whenever some milliseconds have gone by, so a large pack never stops the picture
 export const turn = globalThis.MessageChannel ? () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }) : () => Promise.resolve();
 // Long work that can pause (a generator: it says `yield` wherever it may stop). whole() runs it through in one go. slices() works on it for 8 ms at a time and gives the page a turn in between; while the picture is black it takes 40 ms at a time, because then somebody is waiting for it
