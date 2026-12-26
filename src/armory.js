@@ -1,5 +1,6 @@
 // Every weapon of the game: seven kinds, five of each. The model of a weapon is <kind>_<id> in assets/weapons_*.bin.
 // atk adds to attack; gift is one thing the weapon does (see armory_gifts.js). look is what the maker of the model builds. at: where Ara gets it.
+import { UNIW } from './uniques.js';
 export const KINDS = {
   staff: { name: 'Lantern staff', short: 'Staff', about: 'Long reach and heavy blows. The lantern on its crook feeds every skill.' },
   blades: { name: 'Twin blades', short: 'Blades', about: 'Five fast cuts. Every hit gives back more light.' },
@@ -47,7 +48,9 @@ export const WEAPONS = [
   W('glaive', 'glass', 'Long Pane', 8, 'pierce', { ch: 'wilds', from: 'chest', zone: 'furnace' }, 'A tall leaf of clear green glass with trapped bubbles, bronze claws hold it on a black iron pole', 'It cannot be sharpened. It does not have to be.'),
   W('glaive', 'moth', 'Moth and Flame', 12, 'burn', { ch: 'court', from: 'hunt' }, 'Two crescent blades like moth wings with pale patterns, a small flame between them, a pole of white wood with silver thread', 'The moth wins in the end.'),
 ];
-export const WEAPON = Object.fromEntries(WEAPONS.map(w => [`${w.kind}_${w.id}`, w]));
+// one-of-a-kind weapons (uniques.js) are no part of the five of each kind: nobody knows of them until one falls. uni: 1, and the model has a file of its own
+export const WEAPON = Object.fromEntries([...WEAPONS, ...UNIW.map(q => ({ ...W(q.w, q.id.slice(q.w.length + 1), q.name, 10, null, { from: 'unique' }, '', q.tale), uni: 1 }))].map(w => [`${w.kind}_${w.id}`, w]));
+export const modelFile = (kind, id) => WEAPON[`${kind}_${id}`]?.uni ? `uni_${kind}_${id}` : 'weapons_' + kind;
 // What the gift of a weapon does, in one line for the interface
 export const GIFTS = {
   daze: 'Every eighth blow dazes the foe.', ring: 'A finishing blow rings out and pushes foes back.', burn: 'Blows set the foe on fire.', dark: 'The darker it is, the harder it strikes.', bleed: 'Quick blows on one foe open a wound.', step: 'A blow after a roll hits twice.', frost: 'Every fourth blow on a foe freezes it for a moment.', back: 'Half as hard again from behind.',

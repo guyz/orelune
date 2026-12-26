@@ -42,14 +42,24 @@ async function fill(name, all) { // reads the file again and gives every list th
 }
 // all content of these files, one after the other. Used before a place is put together from its pieces
 export async function whole(names) { if (LEAN) for (const n of names) if (PACKS.has(n)) await fill(n, 1); }
-// A piece of scenery on a phone has up to three shorter lists of triangles for when it stands far away (tools/light.mjs). All of them belong to the same points
+// A piece of scenery on a phone has up to four shorter lists of triangles for when it stands far away (tools/light.mjs). All of them belong to the same points
 export const sides = ix => { const n = ix?.near || ix; return n ? [n, ...n.far || []] : []; };
 const lists = g => [...Object.values(g.attributes), ...sides(g.index)], at = new T.Vector3(), eye = new T.Vector3();
 // Takes the shortest list whose error is no larger than a dot of the picture. A wide view of the mountains goes from 8 million triangles to 2, and the card needs room for every one of them
 export function coarser(m) {
   const g = m.geometry, L = sides(g.index); if (L.length < 2) return; let k = 0;
-  m.onBeforeRender = (r, s, cam) => { let j = 0; if (cam.isPerspectiveCamera && !SHELF.fine) { const b = m.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius, dot = 2 * d / (cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height || r.domElement.height)) * (SHELF.film?.() ? 1.7 : 1); /* films blur what is far away */ for (let i = 1; i < L.length; i++) if (L[i].err < dot * (i <= k ? 1.15 : 1.05)) j = i; while (j && L[j].gone) j--; /* its file is still on the way */ } if (j !== k) { k = j; g.index = L[j]; } };
+  m.onBeforeRender = (r, s, cam) => { let j = 0; if (cam.isPerspectiveCamera && !SHELF.fine) { const b = m.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius, dot = 2 * d / (cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height || r.domElement.height)) * (SHELF.film?.() ? 1.7 + 1.5 * Math.min(1, Math.max(0, (d - 6) / 18)) : 1); /* films blur what is far away */ for (let i = 1; i < L.length; i++) if (L[i].err < dot * (i <= k ? 1.15 : 1.05)) j = i; while (j && L[j].gone) j--; /* its file is still on the way */ } if (j !== k) { k = j; g.index = L[j]; } };
   g.dispose = () => { const A = g.attributes, o = L.filter(l => l !== g.index); o.forEach((l, i) => { A['side' + i] = l; }); try { T.BufferGeometry.prototype.dispose.call(g); } finally { o.forEach((_, i) => { delete A['side' + i]; }); } };
+}
+// Grass in a wide view on a phone: a third of a million blades far away are only a dark fringe there. The tufts of a patch lie in no order, so the first part of them is an even, thinner patch
+// Small plants and stones stand by the hundred in every patch. In a film on a phone the far ones thin out in the same way (they stand in no order either) and end where the grass does
+export function sparse(m) {
+  if (!LEAN) return; const n = m.count, was = m.onBeforeRender;
+  m.onBeforeRender = function (r, s, cam, g, mt, gr) { was?.call(this, r, s, cam, g, mt, gr); let k = 1; if (cam.isPerspectiveCamera && !SHELF.fine && SHELF.film?.()) { const b = m.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius; k = d < 16 ? 1 : Math.max(0, 1 - (d - 16) / 44); } m.count = Math.round(n * k); };
+}
+export function thinner(m) {
+  const g = m.geometry, n = g.instanceCount; if (!LEAN) return;
+  m.onBeforeRender = (r, s, cam) => { let k = 1; if (cam.isPerspectiveCamera && !SHELF.fine) { const b = g.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius; k = d < 7 ? 1 : Math.max(.16, 1 - .84 * Math.sqrt(Math.min(1, (d - 7) / 38))); } g.instanceCount = Math.ceil(n * k); };
 }
 export function missing(group) { // what a place that was built earlier needs before it can be drawn again
   const S = new Set(); if (LEAN) group?.traverse?.(o => { if (o.geometry) for (const l of lists(o.geometry)) if (l instanceof Leaf && l.make && l.gone && !l.own) { l.want = 1; S.add(l.pack); } }); return S;

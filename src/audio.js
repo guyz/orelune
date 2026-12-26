@@ -38,7 +38,7 @@ export class Sound {
   async shelf(list, beds) { // a list of effects with all their takes, and some beds
     const man = await (await call(url(list))).json(); for (const k in man) this.buf[k] = []; this.man = { ...this.man, ...man };
     for (const k in man) if (man[k][2]) this.buf[k] = this.buf[man[k][2]]; // a second name for the same recordings
-    await Promise.all([...Object.entries(man).flatMap(([k, [t, , f]]) => f ? [] : [this.take(k, 0)]), ...beds.map(async k => { const b = await this.get(`bed_${k}.m4a`, 'bed'); if (b) this.hang(k, b); })]);
+    await Promise.all([...Object.entries(man).flatMap(([k, [t, , f]]) => f ? [] : [this.take(k, 0)]), ...beds.map(async k => { if (LEAN) { (this.may ||= new Set()).add(k); return; } /* phones unpack only what blows here: roomy() */ const b = await this.get(`bed_${k}.m4a`, 'bed'); if (b) this.hang(k, b); })]);
   }
   async get(f, kind = 'one') { return inTurn(async () => { try { const r = await call(url(f)); return r.ok ? await open(this.c, await r.arrayBuffer(), kind) : null; } catch { return null; } }); }
   async take(k, i) { const b = await this.get(`${k}${i}.m4a`); if (b) this.buf[k][i] = this.trim(b); }
@@ -119,7 +119,13 @@ export class Sound {
   // village: how near the houses are, 0 to 1. Left out, the first valley has a little of it everywhere. In the evening and in the rain people go inside
   ambience(river, wind, cave, gale = 0, keep = 0, village) { const b = BEHIND[this.mode] || {}, v = (village ?? (wind > .5 && !cave && !gale ? .4 : 0)) * ({ land: 1, dusk: .25 }[this.mode] || 0) * (1 - .75 * ss(.2, .7, this.sky?.rain || 0)); this.bed({ ...b, river, wind, cave, gale: Math.max(gale, b.gale || 0), keep, village: v }); }
   // the air of a place: bed({ marsh: .6, drips: .2 }) turns those up and every bed that is not named down
-  bed(v = {}) { this.air = v; if (TWIN[this.mode] && v.surf && globalThis.GAME?.W?.zone === 'coast') { const to = this.own('coast'); this.near = to === this.mode ? 0 : (this.near || 0) + 1; if (this.near > 3) { this.near = 0; this.music(to); } } const all = Object.keys(BEDS); this.log?.('amb', all.map(k => v[k] || 0)); if (!this.beds) return; const t = this.c.currentTime; for (const k in this.beds) this.beds[k].gain.setTargetAtTime((v[k] || 0) * BEDS[k], t, .5); this.wet.gain.setTargetAtTime(Object.keys(ROOMY).reduce((a, k) => a + (v[k] || 0) * ROOMY[k], 0), t, .5); this.blend(); }
+  // twenty beds unpacked at once are 100 MB, and one hears two of them. On a phone a bed is fetched when it is wanted and let go a while after the last time
+  roomy(v) {
+    if (!this.may || !this.c) return; const now = this.c.currentTime, B = this.beds ||= {}, W = this.bedw ||= {};
+    for (const k of this.may) { if (v[k] > .004) { const w = W[k] ||= {}; w.t = now; if (!B[k] && !w.on && !(w.no > now)) { w.on = 1; this.get(`bed_${k}.m4a`, 'bed').then(b => { if (!b) w.no = this.c.currentTime + 15; else if (!this.beds[k]) this.hang(k, b); }).catch(e => console.warn('sound', k, e)).finally(() => { w.on = 0; }); } }
+      else if (B[k] && now - (W[k]?.t ?? -99) > 14) { const g = B[k]; delete B[k]; try { g.src.stop(); g.src.disconnect(); g.disconnect(); } catch { } g.src = null; } }
+  }
+  bed(v = {}) { this.air = v; if (TWIN[this.mode] && v.surf && globalThis.GAME?.W?.zone === 'coast') { const to = this.own('coast'); this.near = to === this.mode ? 0 : (this.near || 0) + 1; if (this.near > 3) { this.near = 0; this.music(to); } } const all = Object.keys(BEDS); this.log?.('amb', all.map(k => v[k] || 0)); if (LEAN) this.roomy(v); if (!this.beds) return; const t = this.c.currentTime; for (const k in this.beds) this.beds[k].gain.setTargetAtTime((v[k] || 0) * BEDS[k], t, .5); this.wet.gain.setTargetAtTime(Object.keys(ROOMY).reduce((a, k) => a + (v[k] || 0) * ROOMY[k], 0), t, .5); this.blend(); }
   // weather(rain, wind) from 0 to 1, called again and again while it lasts. It has its own layer beside bed(): it knows the place from its music, gives way where the bed already blows, and falls silent in films
   weather(rain = 0, wind = 0, place) { this.sky = { rain, wind, place, t: this.c?.currentTime || 0 }; this.blend(); }
   blend() {

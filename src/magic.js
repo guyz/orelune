@@ -39,7 +39,7 @@ export class Magic {
   // the painted sheets: they replace the stand-in drawings as soon as they are here
   async paint() {
     try { const at = f => new URL('../assets/' + f, import.meta.url), info = await (await fetch(at('spells.json'))).json(), sheet = async f => { const b = new Blob([await (await fetch(at(f))).arrayBuffer()], { type: 'image/webp' }), im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new T.Texture(im); Object.assign(t, { format: T.RedFormat, type: T.UnsignedByteType, colorSpace: T.NoColorSpace, flipY: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, unpackAlignment: 1, needsUpdate: true }); this.G.P.r?.initTexture?.(t); im.close?.(); return t; };
-      const s = LEAN ? '_s' : '', a = await sheet(`spells_a${s}.webp`), b = await sheet(`spells_b${s}.webp`); // phones get sheets of half the size, and never two at once: unpacked, a large one takes 64 MB M.tA.value = a; M.tB.value = b; for (const k in info) if (BOOKS[k]) M.uBook.value[BOOKS[k].i].set(...info[k]); this.painted = 1;
+      const s = LEAN ? '_s' : '', a = await sheet(`spells_a${s}.webp`), b = await sheet(`spells_b${s}.webp`); /* phones get sheets of half the size, and never two at once: unpacked, a large one takes 64 MB */ M.tA.value = a; M.tB.value = b; for (const k in info) if (BOOKS[k]) M.uBook.value[BOOKS[k].i].set(...info[k]); this.painted = 1;
     } catch (e) { console.warn('spell pictures missing, drawing stand-ins', e.message); }
   }
   // ---------- into the game's own steps ----------

@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.js';
 import { armed } from './look_arms.js';
 import { CARRY, move } from './rig.js';
 import { K, E, V, Q, DEG, TAU, BODY, CROSS, clamp, lerp, damp, ss, wrap, rr, yawTo, near, polar, axis, sample, spun, fill } from './arms_kit.js';
-import { KINDS, WEAPON } from './armory.js';
+import { KINDS, WEAPON, modelFile } from './armory.js';
 import { safe, fault } from './safe.js';
 import { drawn, U } from './look.js';
 import { pack } from './load.js';
@@ -74,7 +74,7 @@ const BACK = V(.005, .205, .045), BACKQ = (() => { const z = V(-.34, .04, .94).n
 const LEFT = V(.150, .205, .045), LEFTQ = (() => { const z = V(.12, .04, .99).normalize(), x = V(-1, .12, 0); x.addScaledVector(z, -x.dot(z)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, new T.Vector3().crossVectors(z, x), z)); })();
 const BETWEEN = V(0, .108, 1.252), PHI = .66, STOW = [[1, .020], [-1, .046]].map(([s, y]) => ({ p: V(s * Math.sin(PHI) * .27, y, Math.cos(PHI) * .27), q: Q().setFromAxisAngle(V(0, 1, 0), Math.PI + s * PHI).multiply(Q().setFromAxisAngle(V(0, 0, 1), s * Math.PI / 2)) }));
 const TIP = .505, SLACK = -.115, NZ = .052, ANCHOR = V(-.052, -.045, 1.405), SHAFT = .30, MANY = 72, STUCK = 6;
-const EDGED = new Set(['cleaver', 'crucible', 'anchor', 'heron', 'reed']); // heavy weapons that cut; the others crush
+const EDGED = new Set(['cleaver', 'crucible', 'anchor', 'heron', 'reed', 'rib', 'skyfall']); // heavy weapons that cut; the others crush
 // what each foe is made of; the rest are beasts, or stone where the game calls them hard
 const MATTER = { fox: 'wood', hollow: 'wood', gloam: 'cloth', chorister: 'cloth', sentinel: 'cloth', halberdier: 'metal', mail: 'metal', varrow: 'metal', warden: 'stone', kilnling: 'stone', glazier: 'glass', shardback: 'glass', unfinished: 'glass', glimmers: 'glass', skate: 'glass' };
 // The limbs of the bow bend like a drawn bow: from the grip outward each piece turns a little more toward her. The same sum is done here for the string's ends
@@ -141,7 +141,7 @@ export class Arms {
   // one weapon out of the file of its kind, null while there is no such file. The last few stay on a shelf, for the pages that show them
   async fetch(kind, id) {
     const n = `${kind}_${id}`, S = this.shelf ||= new Map(), had = S.get(n); if (had) { S.delete(n); S.set(n, had); return had; } const wait = this.coming ||= new Map(); if (wait.has(n)) return wait.get(n);
-    const job = (async () => { const F = this.files ||= {}; const f = F[kind] ||= pack('weapons_' + kind).catch(() => null).finally(() => setTimeout(() => { delete F[kind]; }, 4000)); const I = await f; if (!I) return null; const P = {}; let any = 0; for (const q in I) if (q === n || q.startsWith(n + '_')) { P[q] = { geo: alone(I[q].geo), info: { name: q, kind: I[q].info.kind } }; any = 1; } if (!any) return null; if (kind === 'bow' && !P[n + '_string'] && I.bow_ember_string) P[n + '_string'] = { geo: alone(I.bow_ember_string.geo), info: { name: n + '_string' } }; S.set(n, P); for (const [q, v] of S) { if (S.size <= 10) break; if (Object.values(this.items).includes(v)) continue; S.delete(q); for (const g of Object.values(v)) g.geo.dispose(); } return P; })(); wait.set(n, job); try { return await job; } finally { wait.delete(n); }
+    const job = (async () => { const F = this.files ||= {}, nm = modelFile(kind, id); const f = F[nm] ||= pack(nm).catch(() => null).finally(() => setTimeout(() => { delete F[nm]; }, 4000)); const I = await f; if (!I) return null; const P = {}; let any = 0; for (const q in I) if (q === n || q.startsWith(n + '_')) { P[q] = { geo: alone(I[q].geo), info: { name: q, kind: I[q].info.kind } }; any = 1; } if (!any) return null; if (kind === 'bow' && !P[n + '_string'] && I.bow_ember_string) P[n + '_string'] = { geo: alone(I.bow_ember_string.geo), info: { name: n + '_string' } }; S.set(n, P); for (const [q, v] of S) { if (S.size <= 10) break; if (Object.values(this.items).includes(v)) continue; S.delete(q); for (const g of Object.values(v)) g.geo.dispose(); } return P; })(); wait.set(n, job); try { return await job; } finally { wait.delete(n); }
   }
   fit(kind, id, P) { // the pieces take their places
     const k = KIND[kind]; if (!k || !P) return; const n = `${kind}_${id}`; const old = this.items[kind]; this.items[kind] = P; if (k.dress) k.dress(this, P, n); else { const B = this.bits[kind] ||= {}; for (const q in k.pieces) { const g = P[q ? n + '_' + q : n]?.geo; if (!g) continue; if (B[q]) B[q].geometry = g; else { B[q] = this.mesh(g); B[q].name = n; } } }

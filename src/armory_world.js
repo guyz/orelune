@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import { pack } from './load.js';
-import { WEAPON, KINDS } from './armory.js';
+import { WEAPON, KINDS, modelFile } from './armory.js';
 import { STEPS, stepOf, atkOf, giftOf } from './armory_gifts.js';
 import { clamp, lerp, ss, damp, wrap, TOOL } from './rig.js';
 import { PUFF, STREAK, RING, STAR, EMBER } from './fx.js';
@@ -65,7 +65,7 @@ export class Armory {
   }
   // ---------- models that lie, lean or float in the world ----------
   load(id) { // keeps only the weapons somebody can see; the rest of a file is let go
-    const w = WEAPON[id], k = w?.kind; if (!k || this.geo[id] !== undefined) return this.geo[id] || null; (this.want[k] ||= new Set()).add(id); if (this.bins[k] === undefined) { this.bins[k] = 1; pack('weapons_' + k).then(b => { for (const n of this.want[k]) { const L = {}; for (const q in b) if (q === n || q.startsWith(n + '_')) L[q.slice(n.length)] = b[q].geo; this.geo[n] = Object.keys(L).length ? L : null; } this.bins[k] = undefined; this.want[k].clear(); }).catch(() => { this.bins[k] = false; }); } return null;
+    const w = WEAPON[id], k = w && (w.uni ? id : w.kind); if (!k || this.geo[id] !== undefined) return this.geo[id] || null; (this.want[k] ||= new Set()).add(id); if (this.bins[k] === undefined) { this.bins[k] = 1; pack(modelFile(w.kind, w.id)).then(b => { for (const n of this.want[k]) { const L = {}; for (const q in b) if (q === n || q.startsWith(n + '_')) L[q.slice(n.length)] = b[q].geo; this.geo[n] = Object.keys(L).length ? L : null; } this.bins[k] = undefined; this.want[k].clear(); }).catch(() => { this.bins[k] = false; }); } return null;
   }
   warm(id) { const w = WEAPON[id], A = this.G.arms; if (w && A?.fetch && this.can(w.kind)) A.fetch(w.kind, w.id).catch(() => 0); } // her own copy is read before she has it in hand
   figure(id) { // the weapon as a thing of its own: it runs along +z, its middle at the origin, its face to -y
