@@ -11,7 +11,7 @@ const GOLD = [1, .84, .52], ROSE = [1, .66, .56], HOT = [1, .52, .16], SM = 1.5;
 
 // ---------- where things stand. x is counted from the middle of the place ----------
 export const COFFERS = [
-  ['w_bow_crag', 'rise', -37.5, 35.0, 0, { coins: 40 }], ['w_glaive_halberd', 'keep', 16.5, 39.0, 0, { coins: 45 }],
+  ['w_bow_crag', 'rise', -37.5, 35.0, 0, { coins: 40 }], ['w_glaive_halberd', 'keep', 16.1, 39.0, 0, { coins: 45 }],
   ['w_staff_choir', 'choir', -29.7, 7.0, 3, { coins: 60 }], ['w_shield_tide', 'choir', -14.5, 23.0, 6, { coins: 55 }], ['w_chain_censer', 'choir', -16.3, -21.8, 3, { coins: 50 }], ['w_glaive_glass', 'furnace', -11.5, 25.9, 3, { coins: 70 }],
   ['w_blades_mask', 'umbrel', -54.2, 20.0, 12, { coins: 90 }], ['w_great_clock', 'umbrel', 38.5, -7.3, 6, { coins: 90 }], ['w_staff_dusk', 'palace', 30.5, 31.8, 6, { coins: 110 }], ['w_shield_mirror', 'palace', 35.5, -7.0, 3, { coins: 110 }],
 ].map(([id, zone, x, y, z, loot]) => ({ id, zone, x, y, z, loot: { ...loot, glim: 1, weapon: id.slice(2) } }));

@@ -24,12 +24,12 @@ export class Tale {
   // the story is over. o: title, coins, xp, path, charm, flask, tea, gear, weapon, glim
   end(o = {}) {
     const G = this.G, S = G.save, s = this.Q.data[this.id]; if (!s || s.done) return; s.done = 1; delete s.step; if (this.Q.data.on === this.id) this.Q.data.on = this.Q.taken[0]?.id || null; G.snd.play('level'); G.ui.title(o.title || this.D.name, this.D.over || 'Side story complete');
-    if (o.glim) S.glim = (S.glim || 0) + o.glim; s.due = [['xp', o.xp || 80], ...['coins', 'flask', 'tea', 'charm', 'path', 'weapon', 'gear'].filter(k => o[k]).map(k => [k, o[k]])]; this.payT = .4; this.turn();
+    if (o.glim) S.glim = (S.glim || 0) + o.glim; s.due = [['xp', o.xp || 80], ...(G.finds && !o.weapon ? [['find', (o.xp || 80) >= 300 ? 3 : 2]] : []), ...['coins', 'flask', 'tea', 'charm', 'path', 'weapon', 'gear'].filter(k => o[k]).map(k => [k, o[k]])]; this.payT = .4; this.turn();
   }
   // the thanks come one after the other. What is still owed stands in the save, so nothing is lost when the game is closed meanwhile
   pay(dt) {
     if ((this.payT = (this.payT ?? 1) - dt) > 0) return; const G = this.G, S = G.save, s = this.s, [k, v] = s.due.shift(); this.payT = k === 'xp' ? .8 : 1.5; if (!s.due.length) { delete s.due; this.payT = undefined; }
-    if (k === 'xp') G.gain(v); else if (k === 'coins') { S.coins += v; G.ui.toast(`+${v} coins`, 'coin'); } else if (k === 'flask') { S.flask += v; G.ui.toast(`Red flask x${v}`, 'flask'); } else if (k === 'tea') { S.tea += v; G.ui.toast(`Barley tea x${v}`, 'tea'); } else if (k === 'charm') { S.charm += 1; G.ui.toast('Moonsilver charm: +15 health', 'charm'); } else if (k === 'path') { S.pathMore = (S.pathMore || 0) + v; G.ui.toast(v > 1 ? `${v} points for your path` : 'A point for your path', 'quest'); } else if (k === 'weapon') G.own(v); else if (k === 'gear') G.give(v); G.store();
+    if (k === 'xp') G.gain(v); else if (k === 'coins') { S.coins += v; G.ui.toast(`+${v} coins`, 'coin'); } else if (k === 'flask') { S.flask += v; G.ui.toast(`Red flask x${v}`, 'flask'); } else if (k === 'tea') { S.tea += v; G.ui.toast(`Barley tea x${v}`, 'tea'); } else if (k === 'charm') { S.charm += 1; G.ui.toast('Moonsilver charm: +15 health', 'charm'); } else if (k === 'path') { S.pathMore = (S.pathMore || 0) + v; G.ui.toast(v > 1 ? `${v} points for your path` : 'A point for your path', 'quest'); } else if (k === 'find') { if (G.finds) G.finds.got(G.finds.ask('hunt', { r: v, armour: 1 })); } else if (k === 'weapon') G.own(v); else if (k === 'gear') G.give(v); G.store();
   }
   drop() { delete this.Q.data[this.id]; this.turn(); }
   turn() { this.sleep(); this.wake(); this.G.ui.quest(this.G, true); this.G.store(); }

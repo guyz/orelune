@@ -95,7 +95,7 @@ class Rites {
   // o: { id, from (weapon before), change (calling before), step (the last step of a path), done }
   ask(o) { this.wait = { ...o, t: 0 }; }
   clothes(o) { // the outfit of the new calling, unless she has chosen clothes of her own
-    const G = this.G, H = G.hero3d; if (!o.change || !H?.wear) return null; const l = G.save.look ||= {}, now = l.outfit || 'warden'; if (now !== o.change && !(now === 'warden' && !l.own)) return null; const there = H.options?.outfit?.find(q => q.id === o.id); if (!there || there.off) return null; const next = { ...l, outfit: o.id }; H.load?.().then?.(() => H.clothes?.(o.id)).catch?.(() => 0); return () => { G.save.look = next; const r = H.wear(next); r?.catch?.(() => 0); G.store(); };
+    const G = this.G, H = G.hero3d; if (!o.change || !H?.wear || G.save.loot) return null; /* armour is found now and does not come with a calling */ const l = G.save.look ||= {}, now = l.outfit || 'warden'; if (now !== o.change && !(now === 'warden' && !l.own)) return null; const there = H.options?.outfit?.find(q => q.id === o.id); if (!there || there.off) return null; const next = { ...l, outfit: o.id }; H.load?.().then?.(() => H.clothes?.(o.id)).catch?.(() => 0); return () => { G.save.look = next; const r = H.wear(next); r?.catch?.(() => 0); G.store(); };
   }
   ready() { const G = this.G, a = G.a; return G.playing && !G.film && !G.cine && !a.dead && !a.on && !a.hop && !(a.air > 0) && !G.ui.menu && !G.ui.talking && !G.going && !G.finish?.show && !G.echo?.show && !(G.fightT > 0) && (!a.act || a.act.arm === 'swap' || a.act.t / a.act.dur > .7); }
   start(o) { const G = this.G; o.arm = G.save.arm; if (o.look === undefined) o.look = this.clothes(o); this.skip = 0; this.show = new Rite(this, o); return this.show; }

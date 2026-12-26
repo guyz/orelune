@@ -1,5 +1,6 @@
 import { WEAPON, GIFTS } from './armory.js';
 import { nip } from './skills_climb.js';
+import { versionOf, mainOf } from './loot_table.js';
 import { fault } from './safe.js';
 import { SOFT, STREAK, RING, STAR, EMBER, PUFF, PETAL } from './fx.js';
 // What a weapon does besides striking. Each gift has one rule and one small picture of its own, and the weapon shows when the next blow is a special one.
@@ -9,9 +10,8 @@ const TAU = Math.PI * 2, hyp = Math.hypot, clamp = (x, a = 0, b = 1) => Math.max
 // ---------- the smith's steps, the same sum for every page ----------
 export const STEPS = 3;
 export const stepOf = (G, id) => clamp(G.save?.temper?.[id] | 0, 0, STEPS);
-// a step is worth 12 percent of the weapon's attack, and never less than 1
-export const riseOf = (id, n) => Math.round(n * Math.max(1, .12 * (WEAPON[id]?.atk || 0)));
-export const atkOf = (G, id, n = stepOf(G, id)) => (WEAPON[id]?.atk || 0) + riseOf(id, n);
+// how hard a weapon strikes: the version of it that she owns (loot_table.js) and the steps it has been through at the smith's
+export const atkOf = (G, id, n = stepOf(G, id)) => WEAPON[id] && G.save ? Math.max(1, Math.round(mainOf({ ...versionOf(G.save, id), t: n }).atk)) + (n > 0 ? n : 0) : 0;
 // what the gift does after the third step. A weapon without a gift gets a small one then
 export const STRONG = {
   daze: 'Every sixth blow dazes the foe, and for longer.', ring: 'A finishing blow rings out further and dazes whoever hears it.', burn: 'Blows set the foe on fire, and the last blow throws the fire to the next.', dark: 'The darker it is, the harder it strikes: up to nine tenths more.', bleed: 'Three quick blows on one foe open a deeper wound.', step: 'A blow after a roll lands three times.', frost: 'Every third blow on a foe freezes it.', back: 'Nearly twice as hard from behind.',

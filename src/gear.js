@@ -38,10 +38,10 @@ const rr = (a, b) => a + (b - a) * Math.random(), V = (x = 0, y = 0, z = 0) => n
 export class Gear {
   constructor(G) { this.G = G; G.GEAR = GEAR; this.reset(); }
   reset() { this.sewn = 0; this.rang = 0; this.still = 0; this.ran = 0; this.run = 0; this.poised = 0; this.rolling = null; this.cold = 0; this.saved = 0; this.pay = 0; this.shown = 0; this.thrown = 0; this.waves = 0; this.wet = 0; this.slack = 0; this.fast = null; this.dim = 0; }
-  has(id) { const w = this.G.save.worn; return w && (w.a === id || w.b === id || w.glass === id); }
+  has(id) { const w = this.G.save.worn; return w && (w.a === id || w.b === id || w.glass === id) || !!this.more?.includes(id); } // more: the powers of the finest pieces she wears (loot.js)
   get glass() { return this.G.save.worn?.glass || 'clear'; }
   get low() { const G = this.G; return this.has('cinder') && G.save.hp > 0 && G.save.hp < G.maxHp * .34; }
-  stat(n) { const w = this.G.save.worn, L = w ? [w.a, w.b, w.glass] : []; let v = NONE[n] ?? 0; for (const id of L) { if (ADD[id]?.[n]) v += ADD[id][n]; if (TIMES[id]?.[n]) v *= TIMES[id][n]; } if (this.wet && (n === 'cost' || n === 'speed') && this.has('sealamp')) v *= n === 'cost' ? .67 : this.wet > 1 ? 1.28 : 1; if (n === 'atk') { const own = 11 + (this.G.save.lvl - 1) * 2.6 + v; let k = 0; if (this.low) k += .45; if (this.glass === 'queenglass') k += .40 * Math.min(1, this.G.dark || 0); if (this.duel) k += .25; v += own * k; } return v; }
+  stat(n) { const w = this.G.save.worn, L = w ? [w.a, w.b, w.glass] : []; if (this.more?.length) for (const id of this.more) if (!L.includes(id)) L.push(id); let v = NONE[n] ?? 0; for (const id of L) { if (ADD[id]?.[n]) v += ADD[id][n]; if (TIMES[id]?.[n]) v *= TIMES[id][n]; } if (this.wet && (n === 'cost' || n === 'speed') && this.has('sealamp')) v *= n === 'cost' ? .67 : this.wet > 1 ? 1.28 : 1; if (n === 'atk') { const own = 11 + (this.G.save.lvl - 1) * 2.6 + v; let k = 0; if (this.low) k += .45; if (this.glass === 'queenglass') k += .40 * Math.min(1, this.G.dark || 0); if (this.duel) k += .25; v += own * k; } return v; }
   near(R, fn, p = this.G.a.pos) { for (const f of [...this.G.foes]) if (!f.dead && !f.hidden && !f.ally && Math.hypot(f.a.pos.x - p.x, f.a.pos.y - p.y) < R + f.a.r && Math.abs(f.a.pos.z - p.z) < 1.8) fn(f); }
   strike(f, dmg, dir, kb = 0, poise = .4) { const G = this.G; if (!f.dead) G.hit(f, dmg / G.atk, dir, kb, poise, { soft: 1, free: 1, worn: 1, crit: -1 }); }
   // ---------- events ----------

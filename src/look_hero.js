@@ -3,6 +3,7 @@ import { pack, lite, packAt } from './load.js';
 import { BODY, CARRY } from './rig.js';
 import { Hands } from './hands.js';
 import { face } from './faces.js';
+import { LEAN } from './shelf.js';
 // The hero's look: hair, face, colours, clothes and build. The chosen parts become one mesh on the skeleton the hero already has.
 // assets/hero.bin holds the parts, assets/hero_out_<id>.bin one outfit each. The look Ara starts with is her own model, untouched.
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), L = (...q) => q.map(([id, name, col, more]) => ({ id, name, ...(col ? { col } : {}), ...more }));
@@ -31,6 +32,7 @@ const light = h => { const [r, g, b] = rgb(h); return .3 * r + .6 * g + .1 * b; 
 const ARM = .088, THICK = .24, wide = (name, x, y, out, z = 1) => { if (/^(ua|fa|ha|tw|fi)[RL]/.test(name)) { out[0] = /^..R/.test(name) ? -ARM : ARM; out[1] = 0; } else if (name === 'chest') { out[0] = x * .47; out[1] = (y - .01) * .24; } else if (name === 'spine') { out[0] = x * .36; out[1] = (y - .01) * .16; } else if (name === 'hips') { out[0] = x * .10; out[1] = (y - .01) * .05; } else if (name === 'neck') { out[0] = (x - .008) * .52; out[1] = (y - .006) * .34; } else if (/^sk\d/.test(name)) { const k = Math.min(1, Math.max(0, (.95 - z) / .34)); out[0] = x * (.08 - .32 * k); out[1] = (y - .01) * -.12 * k; } else out[0] = out[1] = 0; return out; };
 // ---------- two swinging braids and long hair ----------
 { const B = BODY.human ||= {}, old = B.setup; B.setup = function (ch) { old?.call(this, ch); const X = this.ix, how = this.n.hair; if (!how) return; const po = this.chains.find(c => c.i[0] === X.po0); if (po && how.po) { po.tip.set(...how.po); if (how.front) Object.assign(po, { back: 0, k: .06, d: .88, g: .50, w: .30 }); } if (how.pb && X.pb3 !== undefined) ch(['pb0', 'pb1', 'pb2', 'pb3'], how.pb, how.front ? { k: .06, d: .88, g: .50, w: .30 } : { k: .030, d: .92, g: .22, w: 1, back: 1 }); }; }
+const CLOAKED = { hunter: 'hunter', keeper: 'keeper', mountain: 'mountain', court: 'court' }; // clothes that came with a cloak or shoulder pieces of their own
 const SIZE = { normal: 4, col: 4, meta: 4, hl: 1, skinIndex: 4, skinWeight: 4 };
 export class HeroLook {
   constructor(G) {
@@ -38,39 +40,62 @@ export class HeroLook {
     if (G.playing && G.save?.look && Object.keys(G.save.look).length) this.wear(G.save.look);
   }
   // a look with every gap filled and every unknown name replaced
-  full(l) { const o = {}; for (const k of ONE) o[k] = has(k, l?.[k]) ? l[k] : FIRST[k]; o.extra = Array.isArray(l?.extra) ? l.extra.filter(k => has('extra', k)) : [...FIRST.extra]; return o; }
-  same(l) { return ONE.every(k => l[k] === FIRST[k]) && l.extra.length === 1 && l.extra[0] === 'scarf'; }
+  full(l) { const o = {}; for (const k of ONE) o[k] = has(k, l?.[k]) ? l[k] : FIRST[k]; o.extra = Array.isArray(l?.extra) ? l.extra.filter(k => has('extra', k)) : [...FIRST.extra]; const on = l?.on !== undefined ? l.on : this.G.ui?.booth && this.G.film === this.G.ui.booth.stage ? this.G.ui.booth.o?.callings ? null : this.G.finds?.shown?.(1) : this.G.finds?.shown?.(); if (on && Object.keys(on).length) o.on = on; return o; }
+  same(l) { return !l.on && ONE.every(k => l[k] === FIRST[k]) && l.extra.length === 1 && l.extra[0] === 'scarf'; }
   load() { return this.loading ||= pack('hero').then(p => { this.parts = p; this.look0(); return p; }).catch(e => { this.loading = null; throw e; }); }
   async look0() { // which outfits are there
     for (const o of OPTIONS.outfit) if (o.off) { const n = 'hero_out_' + o.id; try { if (globalThis.__PACKS?.[n] || !globalThis.__PACKS && (await fetch(packAt(n), { method: 'HEAD' })).ok) delete o.off; } catch { /* not yet */ } } this.onOptions?.(OPTIONS);
   }
   async clothes(id) { const M = this.sets; if (M.has(id)) { const s = M.get(id); M.delete(id); M.set(id, s); return s; } const s = await pack('hero_out_' + id); M.set(id, s); for (const k of M.keys()) { if (M.size < 4) break; M.delete(k); } return s; }
+  // ---------- armour: single pieces (assets/wear_<id>_<slot>.bin, made by art/wear.py) worn over, or in place of, her own clothes ----------
+  async piece(id, slot) { const M = this.pieces ||= new Map(), k = slot ? `${id}_${slot}` : id; let q = M.get(k); if (q) { M.delete(k); M.set(k, q); return q; } q = pack('wear_' + k); M.set(k, q); q.catch(() => M.delete(k)); for (const o of M.keys()) { if (M.size <= (LEAN ? 8 : 20)) break; if (!this.inUse?.has(o)) M.delete(o); } return q; }
+  // on: { head, cloak, coat, gloves, boots }, each { id, d1, d2 } or nothing. Where nothing is worn, the clothes she chose show
+  async dressed(w) {
+    const on = { ...w.on }, own = w.outfit, L = {}, get = (slot, id) => this.piece(id, slot).then(p => L[slot] = { p, id, q: on[slot] }); /* a file that does not come leaves that place as it was */ await Promise.all(Object.keys(on).map(k => on[k] && this.piece(on[k].id, k).catch(() => { delete on[k]; }))); const coat = on.coat?.id || own, gloves = on.gloves?.id || own, boots = on.boots?.id || own, cloak = on.cloak?.id || (coat === own && !on.coat ? CLOAKED[own] : 0); const mixed = coat !== boots || coat !== gloves; this.inUse = new Set([`${coat}_coat`, `${gloves}_gloves`, `${boots}_boots`, cloak && `${cloak}_cloak`, on.head && `${on.head.id}_head`, mixed && 'under']);
+    await Promise.all([get('coat', coat), get('gloves', gloves), get('boots', boots), cloak && get('cloak', cloak), on.head && get('head', on.head.id), mixed && this.piece('under').then(p => L.under = { p })]);
+    const set = [], put = (o, slot) => { for (const k in o.p) set.push({ geo: o.p[k].geo, info: o.p[k].info, slot, dye: o.q }); }, G = Object.values(L.gloves.p), B = Object.values(L.boots.p); for (const s of ['under', 'coat', 'gloves', 'boots', 'cloak', 'head']) if (L[s]) put(L[s], s);
+    return { set, trim: { from: gloves === coat ? 9 : Math.min(...G.map(q => q.info.from ?? 9)), top: boots === coat ? -9 : Math.max(...B.map(q => q.info.top ?? -9)), cut: L.head && Object.values(L.head.p).find(q => q.info.cut)?.info.cut }, bare: G.some(q => q.info.bare) };
+  }
+  // one piece alone in its colours, not on her: for the pictures of the bag (tools/check/findsheet.mjs)
+  async alone(id, slot, dye = {}) {
+    const p = await this.piece(id, slot), L = []; for (const k in p) { const g = p[k].geo, I = p[k].info, K = new Uint8Array(g.attributes.col.array), n = new T.BufferGeometry(); for (const z of ['d1', 'd2']) if (dye[z] && I.dye?.[z]) { const [f, c, b] = I.dye[z], t = table(b, dye[z]); for (let i = f * 4, e = (f + c) * 4; i < e; i += 4) { const v = K[i + 1]; K[i] = t[0][t.green ? v : K[i]]; K[i + 1] = t[1][v]; K[i + 2] = t[2][t.green ? v : K[i + 2]]; } } for (const a in g.attributes) if (!/^skin|^mv$|^col$/.test(a)) n.setAttribute(a, a === 'position' ? g.attributes[a].clone() : g.attributes[a]); n.setAttribute('col', new T.BufferAttribute(K, 4, true)); n.setIndex(g.index); L.push(n); } return L;
+  }
+  // the triangles of one part that stay: cloth inside boots or gloves goes, and so does hair under a hat
+  kept(p, trim, pos, at) {
+    const X = p.geo.index.array, P = p.geo.attributes.position.array, n = P.length / 3; let off = null;
+    if (trim.cut && p.hair) { const [a, b, c, d] = trim.cut; off = new Uint8Array(n); for (let i = 0, j = 0; i < n; i++, j += 3) off[i] = P[j] * a + P[j + 1] * b + P[j + 2] * c > d ? 1 : 0; }
+    else if ((p.slot === 'coat' || p.slot === 'under') && (trim.top > 0 || trim.from < 9)) {
+      const S = p.geo.attributes.skinIndex.array, W = p.geo.attributes.skinWeight.array, K = p.info.bones.map(k => /^(sh|ft)[RL]/.test(k) ? 1 : /^(fa|ha|tw|fi)[RL]/.test(k) ? 2 : 0), arm = ['R', 'L'].map(s => { const e = pos[at['fa' + s]], w = pos[at['ha' + s]], v = w.map((q, i) => q - e[i]), l = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; return [e, v.map(q => q / l)]; }), top = trim.top - .014, from = trim.from + .05; off = new Uint8Array(n);
+      for (let i = 0; i < n; i++) { let leg = 0, hand = 0; for (let k = 0; k < 4; k++) { const t = K[S[i * 4 + k]]; if (t === 1) leg += W[i * 4 + k]; else if (t === 2) hand += W[i * 4 + k]; } const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (leg > 150 && z < top) off[i] = 1; else if (hand > 150) { const [e, v] = arm[x < 0 ? 0 : 1]; if ((x - e[0]) * v[0] + (y - e[1]) * v[1] + (z - e[2]) * v[2] > from) off[i] = 1; } }
+    }
+    if (!off) return X; const o = new X.constructor(X.length); let m = 0; for (let i = 0; i < X.length; i += 3) if (!(off[X[i]] && off[X[i + 1]] && off[X[i + 2]])) { o[m++] = X[i]; o[m++] = X[i + 1]; o[m++] = X[i + 2]; } return o.subarray(0, m);
+  }
   // puts a look on. The promise says true when it is worn, false when a newer one came first or a file is missing
   async wear(l) {
     const w = this.full(l), n = ++this.turn; if (this.same(w)) { this.look = w; if (this.now) this.put(this.first, 'a'); return true; }
-    try { if (!this.parts) await this.load(); let set; try { set = this.sets.get(w.outfit) || await this.clothes(w.outfit); } catch { w.outfit = 'warden'; set = await this.clothes('warden'); } if (n !== this.turn) return false; const m = this.merge(w, set); this.put(m, w.build); this.look = w; return true; } catch (e) { console.warn('look', e?.message || e); return false; }
+    try { if (!this.parts) await this.load(); let set; if (w.on) try { const D = await this.dressed(w); if (n !== this.turn) return false; this.put(this.merge(w, D.set, { trim: D.trim, bare: D.bare }), w.build); this.look = w; return true; } catch (e) { console.warn('armour', e?.message || e); if (n !== this.turn) return false; delete w.on; } try { set = this.sets.get(w.outfit) || await this.clothes(w.outfit); } catch { w.outfit = 'warden'; set = await this.clothes('warden'); } if (n !== this.turn) return false; const m = this.merge(w, set); this.put(m, w.build); this.look = w; return true; } catch (e) { console.warn('look', e?.message || e); return false; }
   }
   preview(l) { return this.wear(l); }
   random() { const p = L => L[Math.random() * L.length | 0], o = {}; for (const k of ONE) o[k] = p(OPTIONS[k].filter(q => !q.off && !(q.odd && Math.random() < .6))).id; const man = has('face', o.face).man; o.build = man ? 'b' : 'a'; if (man && Math.random() < .7) o.hair = p(['cropped', 'swept', 'tousled', 'shaved', 'knot', 'long']); if (Math.random() < .35) o.dye1 = 'own'; if (Math.random() < .35) o.dye2 = 'own'; o.extra = OPTIONS.extra.filter(e => Math.random() < (e.id === 'scarf' ? .6 : e.id === 'beard' ? (man ? .45 : 0) : .14)).map(e => e.id); if (o.extra.includes('patch')) o.extra = o.extra.filter(e => e !== 'glasses'); return o; }
   // ---------- one mesh out of the chosen parts ----------
   // for other people made from the same parts: { lamp: false, staff: false } leaves those out, name is the name of the model. Nothing of the hero is changed
   merge(w, set, o = {}) {
-    const P = this.parts, hide = new Set(), items = [P.body, P[`face_${w.face}`] || P.face_ara, P[`hair_${w.hair}`] || P.hair_tail, ...(o.lamp === false ? [] : [P.lamp]), ...(o.staff === false ? [] : [P.staff])]; for (const k in set) { if (set[k].info.without?.some(e => w.extra.includes(e))) continue; items.push(set[k]); for (const h of set[k].info.hides || []) hide.add(h); } if (!set.hands) items.push(P.hands); for (const e of w.extra) if (P['extra_' + e] && !hide.has(e)) items.push(P[`extra_${e}_${w.face}`] || P['extra_' + e]);
+    const P = this.parts, hide = new Set(), items = [P.body, P[`face_${w.face}`] || P.face_ara, P[`hair_${w.hair}`] || P.hair_tail, ...(o.lamp === false ? [] : [P.lamp]), ...(o.staff === false ? [] : [P.staff])]; if (o.trim) items[2] = { ...items[2], hair: 1 }; for (const k in set) { if (set[k].info.without?.some(e => w.extra.includes(e))) continue; items.push(set[k]); for (const h of set[k].info.hides || []) hide.add(h); } if (o.trim ? o.bare : !set.hands) items.push(P.hands); for (const e of w.extra) if (P['extra_' + e] && !hide.has(e)) items.push(P[`extra_${e}_${w.face}`] || P['extra_' + e]);
     const B0 = P.body.info, bones = [...B0.bones], bpos = B0.bpos.map(p => [...p]), bpar = [...B0.bpar], at = Object.fromEntries(bones.map((k, i) => [k, i])), add = (k, p, par) => { if (k in at) return; at[k] = bones.length; bones.push(k); bpos.push([...p]); bpar.push(at[par]); }, H = items[2].info, C = H.chain || {}; bones.hair = {};
     for (const c of ['po', 'pb']) if (C[c]) { for (let i = 0; i < 4; i++) { if (c === 'pb') add('pb' + i, C.pb[i], i ? 'pb' + (i - 1) : 'head'); else bpos[at['po' + i]] = [...C.po[i]]; } bones.hair[c] = C[c][4]; } if (C.po && (C.pb || C.po[2][1] < -.02)) bones.hair.front = 1;
     for (const p of items) { const I = p.info; if (!I.bpos || p === P.body) continue; I.bones.forEach((k, i) => { if (!(k in at)) add(k, I.bpos[i], I.bones[I.bpar[i]]); }); }
-    let nv = 0, ni = 0; for (const p of items) { nv += p.geo.attributes.position.count; ni += p.geo.index.count; }
+    let nv = 0, ni = 0; const X_ = items.map(p => o.trim ? this.kept(p, o.trim, bpos, at) : p.geo.index.array); items.forEach((p, i) => { nv += p.geo.attributes.position.count; ni += X_[i].length; });
     const A = { position: new Float32Array(nv * 3), normal: new Int8Array(nv * 4), col: new Uint8Array(nv * 4), meta: new Uint8Array(nv * 4), hl: new Int16Array(nv), skinIndex: new Uint8Array(nv * 4), skinWeight: new Uint8Array(nv * 4), mv: new Float32Array(nv * 4) }, ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), cut = {}, box = new T.Box3(); let v = 0, q = 0;
-    const T_ = this.colours(w); for (const p of items) {
+    const T_ = this.colours(w), own = {}; items.forEach((p, i0) => {
       const g = p.geo, I = p.info, a = g.attributes, n = a.position.count; A.position.set(a.position.array, v * 3); for (const k in SIZE) if (k !== 'skinIndex') A[k].set(a[k].array, v * SIZE[k]); if (a.mv) A.mv.set(a.mv.array, v * 4);
-      const map = I.bones.map(k => at[k] ?? 0), S = a.skinIndex.array; for (let i = 0, o = v * 4; i < n * 4; i++, o++) A.skinIndex[o] = map[S[i]]; for (let j = 0, X = g.index.array, m = X.length; j < m; j++) ix[q + j] = X[j] + v;
-      for (const z in I.dye || {}) { const how = p === P.body ? 'neck' : p === items[1] ? 'face' : I.name.startsWith('extra_scar') ? 'scar' : '', t0 = T_(z, I.dye[z][2], how); if (!t0) continue; const [f, c] = I.dye[z], K = A.col, lip = z === 'line' && T_('lip', I.dye[z][2]); for (let i = (v + f) * 4, e = (v + f + c) * 4; i < e; i += 4) { const t = lip && K[i + 1] > 140 && K[i + 2] > 130 && K[i] > 235 ? lip : lip && K[i] - K[i + 1] > 60 && K[i] < 170 ? T_('mouth', I.dye[z][2]) : t0; const g = K[i + 1]; K[i] = t[0][t.green ? g : K[i]]; K[i + 1] = t[1][g]; K[i + 2] = t[2][t.green ? g : K[i + 2]]; } }
+      const map = I.bones.map(k => at[k] ?? 0), S = a.skinIndex.array; for (let i = 0, o = v * 4; i < n * 4; i++, o++) A.skinIndex[o] = map[S[i]]; const X = X_[i0], nx = X.length; for (let j = 0; j < nx; j++) ix[q + j] = X[j] + v;
+      for (const z in I.dye || {}) { const how = p === P.body ? 'neck' : p === items[1] ? 'face' : I.name.startsWith('extra_scar') ? 'scar' : '', t0 = p.dye && (z === 'd1' || z === 'd2') ? p.dye[z] ? own[I.dye[z][2] + p.dye[z]] ||= table(I.dye[z][2], p.dye[z]) : 0 : T_(z, I.dye[z][2], how); if (!t0) continue; const [f, c] = I.dye[z], K = A.col, lip = z === 'line' && T_('lip', I.dye[z][2]); for (let i = (v + f) * 4, e = (v + f + c) * 4; i < e; i += 4) { const t = lip && K[i + 1] > 140 && K[i + 2] > 130 && K[i] > 235 ? lip : lip && K[i] - K[i + 1] > 60 && K[i] < 170 ? T_('mouth', I.dye[z][2]) : t0; const g = K[i + 1]; K[i] = t[0][t.green ? g : K[i]]; K[i + 1] = t[1][g]; K[i + 2] = t[2][t.green ? g : K[i + 2]]; } }
       if (T_.dark && p === items[1]) { const K = A.col, D = Object.values(I.dye), m = Math.max(...D.map(d => d[0] + d[1])); for (let i = (v + m) * 4, e = (v + n) * 4; i < e; i += 4) if (K[i] === 201 && K[i + 1] === 198 && K[i + 2] === 218) { K[i] = 244; K[i + 1] = 238; K[i + 2] = 236; } } // no shade over the white of the eye
-      if (p === P.lamp) cut.lamp = [v, n, q, g.index.count]; if (p === P.staff) cut.staff = [v, n, q, g.index.count]; box.union(g.boundingBox); v += n; q += g.index.count;
-    }
+      if (p === P.lamp) cut.lamp = [v, n, q, nx]; if (p === P.staff) cut.staff = [v, n, q, nx]; box.union(g.boundingBox); v += n; q += nx;
+    });
     const hand = structuredClone(B0.hand); if (w.build === 'b') { this.broad(A, bones, bpos); for (const [k, s] of [['R', -1], ['L', 1]]) for (const t of hand[k].tips) t[0] += s * ARM; box.expandByScalar(ARM * 1.5); }
     const g = new T.BufferGeometry(), put = (k, n, norm) => g.setAttribute(k, new T.BufferAttribute(A[k], n, norm)); put('position', 3); put('normal', 4, true); put('col', 4, true); put('meta', 4, true); put('hl', 1, true); put('skinIndex', 4); put('skinWeight', 4, true); put('mv', 4); g.setIndex(new T.BufferAttribute(ix, 1)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); g.userData.face = !!items[1].geo.userData.face; g.userData.cut = cut;
-    return { geo: g, info: { ...B0, name: o.name || 'ara', kind: 'human', nv, ni, bones, bpos, bpar, hand, ...(w.outfit && w.outfit !== 'warden' ? { room: .4 } : {}) } };
+    return { geo: g, info: { ...B0, name: o.name || 'ara', kind: 'human', nv, ni, bones, bpos, bpar, hand, ...(w.on || w.outfit && w.outfit !== 'warden' ? { room: .4 } : {}) } };
   }
   broad(A, bones, bpos) {
     const o = [0, 0], F = bones.map(k => ({ k, on: /^(ua|fa|ha|tw|fi)[RL]|^sk\d|^(chest|spine|hips|neck)$/.test(k), t: null })); for (const f of F) if (/^(ua|fa|ha|tw|fi)[RL]/.test(f.k)) f.t = wide(f.k, 0, 0, [0, 0]); const P = A.position, S = A.skinIndex, W = A.skinWeight;
