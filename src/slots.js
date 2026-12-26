@@ -34,8 +34,8 @@ export class Slots {
   rename(i, name) { name = String(name ?? '').trim().slice(0, 16).trim(); if (!ok(i) || !name) return false; if (this.G.playing && i === SLOT.i) { this.G.save.name = name; this.G.store(); return true; } const s = this.peek(i); if (!s) return false; s.name = name; return put(keyOf(i), JSON.stringify(s)); }
   // ---------- from one journey into another ----------
   // The page starts again: that is the only way to be sure that nothing of the old journey is left in the world
-  jump(o) { this.G.store(); if (ok(o.i)) put(LAST, String(o.i)); SLOT.off = 1; try { sessionStorage.setItem(GO, JSON.stringify(o)); } catch { /* then it ends on the title */ } location.reload(); return true; }
-  toTitle() { this.G.store(); SLOT.off = 1; location.reload(); return true; }
+  jump(o) { this.G.store(); if (ok(o.i)) put(LAST, String(o.i)); SLOT.off = 1; try { sessionStorage.setItem(GO, JSON.stringify(o)); } catch { /* then it ends on the title */ } this.G.leave ? this.G.leave() : location.reload(); return true; }
+  toTitle() { this.G.store(); SLOT.off = 1; this.G.leave ? this.G.leave() : location.reload(); return true; }
   resume() { let o = null; try { o = parse(sessionStorage.getItem(GO)); sessionStorage.removeItem(GO); } catch { /* storage is blocked */ } if (!o || !ok(o.i)) return false; return o.pick ? this.fresh(o.i, o.pick) : this.play(o.i); }
   // ---------- the small picture ----------
   // right after a picture has been drawn, when the journey has been written down since the last one, and never in a fight

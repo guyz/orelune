@@ -6,9 +6,9 @@ export const EASY = { sweep1: [.66, 1], sweep2: [.66, 1], slam: [.44, .90], cut1
   brwall: [.30, .80, .62], brring: [.24, .80, .76], brbreath: [.58, .78, .50], brhearth: [.28, .75, .42], brrain: [.58, .85, .60] };
 // skills that lead her themselves. out: the spell is on its way, free: she may walk, strike or cast on (both 0 to 1 of the move)
 export const LED = {
-  frost: { k: [.55, .85, .42], out: .42, free: .56 }, ward: { k: [.12, .85, .52], out: .52, free: .62 }, tide: { k: [.50, 0, .42], out: 1 }, tidehaul: { k: [0, .6, .62], out: .62, free: .70 },
+  frost: { k: [.55, .85, .42], out: .42, free: .56 }, ward: { k: [.12, .85, .52], out: .52, free: .62 }, tide: { k: [.55, .30, .40], out: 1 }, tidehaul: { k: [.30, .70, .30], out: 0, free: .16 },
   kp_toss: { k: [.40, .85, .42], out: .40, free: .50 }, kp_gate: { k: [.20, .75, .40], out: .39, free: .50 }, kp_oath: { k: null, out: 0 }, kp_vow: { k: [.22, .70, .40], out: .38, free: .54 },
-  bk_row: { k: [.22, .75, .48], out: .47, free: .57 }, bk_ball: { k: [0, .80, .69], out: .69, free: .78 }, bk_hide: { k: [.50, .85, .44], out: .41, free: .52 },
+  bk_row: { k: [.22, .75, .48], out: .47, free: .57 }, bk_ball: { k: [0, .85, .68], out: .69, free: .73 }, bk_hide: { k: [.50, .85, .44], out: .41, free: .52 },
   eels: { k: [.55, .85, .20], out: .17, free: .62 }, dance: { k: [.50, .90, .32], out: .29, free: .44 }, hawk: { k: [.55, .85, .36], out: .36, free: .42 },
   bowdraw: { k: [.50, .60, .5], out: 1 }, bowhigh: { k: [.42, .55, .5], out: 1 },
 };

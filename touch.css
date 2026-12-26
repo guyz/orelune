@@ -109,3 +109,5 @@ html.slim .sets{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.2rem}
 
 html.small #wait.word{gap:.6rem}html.small #wait.word .lamp{width:4.6rem;height:6.5rem;margin-top:-.6rem}html.small #wait.word p{width:auto;max-width:44rem;margin:0}
 .touch .craft kbd:not(.tk){display:none}html.slim .touch:has(.learn:not(.off)) .track{opacity:0!important}.touch:has(.learn:not(.off)) .prompt{opacity:0!important}
+
+html.small #menu:not(.shop,.hunts) nav.odd .x{grid-column:auto;flex-direction:column;gap:.05rem;height:min(4.5rem,calc((100*var(--h) - 6.8rem)/6))}html.small #menu:not(.shop,.hunts) nav.odd{gap:.05rem .2rem}html.small #menu:not(.shop,.hunts) nav.odd button{height:min(4.5rem,calc((100*var(--h) - 3.4rem)/7))}

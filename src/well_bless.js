@@ -42,7 +42,7 @@ export class Bless {
     wrap('shoot', f => o => { if (!o.foe && me.rank('farlight')) { o = { ...o, life: (o.life || 1) * me.v('farlight'), r: (o.r || .3) * 1.15 }; } return f(o); });
     wrap('loot', f => (kind, x, y, n = 1, z) => f(kind, x, y, kind === 'coin' ? Math.round(n * (me.purse || 1) * (me.rank('tollbell') ? me.v('tollbell')[0] : 1)) : n, z));
     wrap('take', f => (p, quiet) => { const live = G.picks.includes(p), c0 = G.save.coins; f(p, quiet); if (live && !quiet && p.kind === 'coin' && me.rank('tollbell')) me.toll(Math.max(1, G.save.coins - c0)); });
-    wrap('roll', f => (x, y) => { const t0 = G.a.rollAt; f(x, y); if (G.a.act?.name === 'roll' && G.a.rollAt !== t0) me.heel = { x: G.a.pos.x, y: G.a.pos.y }; });
+    wrap('roll', f => (x, y) => { const t0 = G.a.rollAt, r = f(x, y); if (G.a.act?.name === 'roll' && G.a.rollAt !== t0) me.heel = { x: G.a.pos.x, y: G.a.pos.y }; return r; });
     G.weighs = (f, d, dir, kb, poise, o) => this.weigh(f, d, o); this.floor();
   }
   stop() { if (!this.on) return; this.on = 0; const G = this.G; for (const [n, d] of Object.entries(this.was)) { delete G[n]; if (d) Object.defineProperty(G, n, d); } G.weighs = null; this.held = {}; this.boost = this.purse = 0; this.leave(); }

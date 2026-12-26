@@ -8,7 +8,7 @@ import { brighten, brush, warm, warming } from './calling_kit.js';
 // There it opens to both sides, comes back as a breaking wave with everything in it, and claps together in front of the hero.
 // The ground stays wet: a heavy blow on one foe runs through the water to the others, and frost turns the whole puddle to ice.
 // Everything runs by its own clock in tick(), so a hero who is struck or rolls away leaves a wave that still comes to its end.
-const LONG = 7.2, NEAR = 1.75, GO = .28, FLY = .24, OPEN = .10, PULL = .50, TEAL = [.42, .86, .90], FOAM = [.86, 1, 1];
+const LONG = 7.2, NEAR = 1.75, GO = .20, FLY = .17, OPEN = .08, PULL = .42, TEAL = [.42, .86, .90], FOAM = [.86, 1, 1];
 export const SKILLS = [{ id: 'tidehook', name: 'Tide Hook', cost: 15, cd: 7, found: 'Lies in a cave on the Lamp Coast', text: 'You throw a hook of sea water over your foes. It comes back as a wave, drags them together and leaves wet ground. There a heavy blow or frost on one foe reaches all the others.' }];
 // ---------- what the body does ----------
 const REST = { g: [-.36, -.19, 1.04], ax: [-.02, .02, 1] };
@@ -93,7 +93,7 @@ export const TIDE = {
     const lv = tier(G), dx = Math.sin(dir), dy = -Math.cos(dir), W = lv >= 1 ? 2.55 : 2.1; let far = 0; for (const q of G.foes) { if (!reachable(G, q)) continue; const x = q.a.pos.x - a.pos.x, y = q.a.pos.y - a.pos.y, l = x * dx + y * dy, c = Math.abs(-x * dy + y * dx); if (l > 0 && l < LONG - .3 && c < W + .3) far = Math.max(far, l); }
     let L = clamp((far || 4.6) + 1.15, 3.6, LONG); const eye = V(a.pos.x, a.pos.y, a.pos.z + .9), t = reachTo(G, eye, V(a.pos.x + dx * L, a.pos.y + dy * L, a.pos.z + .9)); if (t < 1) L = Math.max(2.4, L * t - .5);
     const R = Z.run = { t: 0, k: 'wind', lv, dir, dx, dy, W, L, x: a.pos.x, y: a.pos.y, z: a.pos.z, tip: S.tip(), side: Math.random() < .5 ? 1 : -1, got: [], hit: new Set(), seen: new Set(), w: 0, spin: 0 }; R.ex = R.x + dx * L; R.ey = R.y + dy * L; R.ez = top(G, R.ex, R.ey, R.z + .4); if (Math.abs(R.ez - R.z) > 1.4) R.ez = R.z;
-    a.yawT = dir; const drive = (dt, mt) => { a.want.multiplyScalar(Math.exp(-12 * dt)); G.turn(a, dir, 18, dt); if (R.k === 'pull') a.inv = Math.max(a.inv, .08); if (mt > .97 && R.act === a.act && R.k !== 'fall') a.act.t = Math.min(a.act.t, a.act.dur * .97); }; R.drive = drive; R.act = flow(a, 'tide', { hold: true, slow: .78, drive }); say(G, 'tidegather', 'splash', .7); brighten(G, 'tidehook'); return true;
+    a.yawT = dir; const drive = (dt, mt) => { a.want.multiplyScalar(Math.exp(-12 * dt)); G.turn(a, dir, 18, dt); if (R.k === 'pull') a.inv = Math.max(a.inv, .08); if (mt > .97 && R.act === a.act && R.k !== 'fall') a.act.t = Math.min(a.act.t, a.act.dur * .97); }; R.drive = drive; R.act = flow(a, 'tide', { hold: true, slow: .56, drive }); say(G, 'tidegather', 'splash', .7); brighten(G, 'tidehook'); return true;
   },
 };
 const ropeTo = (R, f) => { const L = Z.rope.L; for (let j = 0; j <= RN; j++) f(j / RN, L[j]); };
@@ -118,7 +118,7 @@ const let_ = q => { if (q.out) return; q.out = 1; const f = q.f; if (f.a.hop ===
 const freeAll = R => { for (const q of R.got) let_(q); R.got.length = 0; };
 function land(G, R) { // it breaks open behind them
   const a = G.a; R.k = 'pull'; R.t = 0; say(G, 'tidefall', 'splash', .8); G.shake(.22); splash(G, R.ex, R.ey, R.ez, 1.15, .5); for (const s of [-1, 1]) splash(G, R.ex - R.dy * s * 1.1, R.ey + R.dx * s * 1.1, R.ez, .75, .42); drops(G, R.ex, R.ey, R.ez + .3, 26, 4.2, 5); mg(G, 'wind', R.ex, R.ey, 3.4, .9, .5); kit(G).glow(R.ex, R.ey, R.ez + .6, 4.5, [.50, .86, .92], .8, .4);
-  Z.surf[0].open({ x: R.ex, y: R.ey, z: R.ez, dx: -R.dx, dy: -R.dy, w: .5, h: .3, curl: 0 }); if (R.lv >= 4) Z.surf[1].open({ x: R.x + R.dx * .2, y: R.y + R.dy * .2, z: R.z, dx: R.dx, dy: R.dy, w: .4, h: .1, curl: 0 }); if (a.act && a.act === R.act) R.act = flow(a, 'tidehaul', { drive: R.drive, free: .78 }); else R.loose = 1;
+  Z.surf[0].open({ x: R.ex, y: R.ey, z: R.ez, dx: -R.dx, dy: -R.dy, w: .5, h: .3, curl: 0 }); if (R.lv >= 4) Z.surf[1].open({ x: R.x + R.dx * .2, y: R.y + R.dy * .2, z: R.z, dx: R.dx, dy: R.dy, w: .4, h: .1, curl: 0 }); if (a.act && a.act === R.act) R.act = flow(a, 'tidehaul', { slow: .85, drive: R.drive, free: .66 }); else R.loose = 1;
   let P = Z.pools.find(p => !p.on); if (!P) P = Z.pools.reduce((m, p) => p.t > m.t ? p : m); const L0 = .55; P.open(G, { x: R.x + R.dx * L0, y: R.y + R.dy * L0, z: R.z, dx: R.dx, dy: R.dy, L: R.L - L0 + 1.0, W: R.W + .35, life: R.lv >= 3 ? 12 : 8 }); R.pool = P; R.say = 0;
 }
 function close(G, R) { // both arms meet, and it claps together

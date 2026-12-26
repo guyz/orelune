@@ -1,10 +1,10 @@
 import * as T from '../vendor/three.module.js';
-import { U, NOISE, LIGHT } from './look.js';
+import { U, GRAIN, LIGHT } from './look.js';
 // The ground of the valley: meadow in broad warm and cool fields, trodden roads with wheel marks and loose stones, tilled soil, wet sand.
 // mask: road, river, trees. more: wheel marks, tilled soil, paved places
 const V = `varying vec3 vW,vN; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export function landMat(mask, more, box) {
-  return new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V, uniforms: { ...U, uMask: { value: mask }, uMore: { value: more }, uBox: { value: new T.Vector4(...box) } }, fragmentShader: `precision highp float; layout(location=0) out vec4 oC; layout(location=1) out vec4 oI; in vec3 vW,vN; uniform sampler2D uMask,uMore; uniform vec4 uBox; ${NOISE}${LIGHT}
+  return new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V, uniforms: { ...U, uMask: { value: mask }, uMore: { value: more }, uBox: { value: new T.Vector4(...box) } }, fragmentShader: `precision highp float; layout(location=0) out vec4 oC; layout(location=1) out vec4 oI; in vec3 vW,vN; uniform sampler2D uMask,uMore; uniform vec4 uBox; ${GRAIN}${LIGHT}
   vec3 L(int h){ vec3 c=vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.; return pow(c,vec3(2.2)); }
   vec4 pebble(vec2 p,float chance){ vec2 i=floor(p),f=fract(p); vec4 o=vec4(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),k=i+g; float h=h2(k+3.7); if(h>chance) continue; vec2 c=g+.5+(vec2(h2(k),h2(k+19.))-.5)*.55-f; float an=h2(k+31.)*3.14; c=vec2(cos(an)*c.x+sin(an)*c.y,(cos(an)*c.y-sin(an)*c.x)*1.35); float r=.20+.20*h2(k+7.),d=length(c)/r; if(d<1.){ o=vec4(d,h2(k+11.),c.y/r,1.); } } return o; }
   void main(){ vec2 p=vW.xy,uv=(p-uBox.xy)/uBox.zw; float a=fb(p*.55),b=fb(p*2.6+9.),f=v2(p*9.),w=fb(p*.10+40.)+(b-.5)*.07; vec4 m=texture(uMask,uv),q=texture(uMore,uv);

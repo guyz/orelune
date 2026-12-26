@@ -36,7 +36,7 @@ export class Touch {
   }
   down(id, x, y) {
     const G = this.G, I = G.inp, n = this.find(x, y), f = { n, k: '', x0: x, y0: y, x, y, t: performance.now(), t0: this.at }; this.f.set(id, f); if (G.magic?.cam) { G.magic.cam.skip(); }
-    if (n) { this.halt(); this.b[n]?.classList.add('held'); f.k = 'button'; if (n === 'attack') { I.attack = true; G.holdAttack = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'roll') I.roll = true; else if (n === 'guard') { G.holdGuard = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'use') press('KeyE'); return; }
+    if (n) { this.halt(); this.b[n]?.classList.add('held'); f.k = 'button'; if (n === 'attack') { I.attack = true; G.holdAttack = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'roll') I.roll = true; else if (n === 'guard') { G.holdGuard = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'use') { press('KeyE'); G.holdUse = true; } return; }
     if (this.over('.map', x, y)) f.tap = 'KeyM'; else if (this.over('.track', x, y)) f.tap = 'KeyL'; else if (this.over('.me', x, y)) f.tap = 'Tab'; else if (this.over('.prompt', x, y, 10) || this.over('.finmark', x, y, 10)) f.tap = 'KeyE';
     if (!f.tap && x < innerWidth * .42 && ![...this.f.values()].some(q => q.k === 'stick')) { f.k = 'stick'; this.steer(f); } else f.k = 'free';
   }
@@ -52,7 +52,7 @@ export class Touch {
   }
   lift(f, up) {
     const G = this.G, I = G.inp, n = f.n; if (n) this.b[n]?.classList.remove('held'); if (f.k === 'stick') { this.x = this.y = this.run = 0; I.x = I.y = 0; I.sprint = false; if (up && this.live() && this.brief(f)) this.touchAt(f.x, f.y); return; }
-    if (n === 'attack') { G.holdAttack = G.holdMouse = false; return; } if (n === 'guard') { G.holdGuard = false; return; } if (!up || !this.live()) return; const slid = this.slid(f);
+    if (n === 'attack') { G.holdAttack = G.holdMouse = false; return; } if (n === 'guard') { G.holdGuard = false; return; } if (n === 'use') { G.holdUse = false; return; } if (!up || !this.live()) return; const slid = this.slid(f);
     if (/^s\d$/.test(n)) { if (slid) this.aim(slid); else G.mouse.t = -9; I.skill = +n[1]; } else if (n === 'great') { if (f.long) return; if (slid) this.aim(slid); else G.mouse.t = -9; G.echo?.cast(); } else if (n === 'flask') I.flask = true; else if (n === 'tea') G.tea(); else if (n === 'arm') G.nextArm(); else if (n === 'ram') press('KeyF'); else if (n === 'menu') press('Tab');
     else if (f.k === 'free' && !f.pinch && this.brief(f)) { if (f.tap) press(f.tap); else this.touchAt(f.x, f.y); }
   }
@@ -72,11 +72,11 @@ export class Touch {
   }
   // ---------- the stick: it lies where the thumb comes down and follows it when it wanders off ----------
   get reach() { return innerHeight < 560 ? 42 : 52; }
-  steer(f) { const R = this.reach; let dx = f.x - f.x0, dy = f.y - f.y0; const d = hyp(dx, dy); if (d > R * 1.32) { const k = 1 - R * 1.32 / d; f.x0 += dx * k; f.y0 += dy * k; dx = f.x - f.x0; dy = f.y - f.y0; } const l = Math.min(d, R * 1.32) / R, m = l < .14 ? 0 : clamp((l - .14) / .62, .25, 1); this.x = l ? dx / (l * R) * m : 0; this.y = l ? -dy / (l * R) * m : 0; this.run = l > 1.12 || this.run && l > .95 ? 1 : 0; this.home = [f.x0, f.y0, dx, dy]; } // pushed past the ring she runs
+  steer(f) { const R = this.reach; let dx = f.x - f.x0, dy = f.y - f.y0; const d = hyp(dx, dy); if (d > R * 1.32) { const k = 1 - R * 1.32 / d; f.x0 += dx * k; f.y0 += dy * k; dx = f.x - f.x0; dy = f.y - f.y0; } const l = Math.min(d, R * 1.32) / R, m = l < .10 ? 0 : clamp((l - .10) / .36, .3, 1); this.x = l ? dx / (l * R) * m : 0; this.y = l ? -dy / (l * R) * m : 0; this.run = l > .84 || this.run && l > .64 ? 1 : 0; this.home = [f.x0, f.y0, dx, dy]; } // pushed past the ring she runs
   // ---------- aiming: hold a button and slide. The further the finger slides, the further away she aims ----------
   slid(f) { const dx = f.x - f.x0, dy = f.y - f.y0; return hyp(dx, dy) > 26 ? [dx, dy] : null; }
   aim([dx, dy]) { const G = this.G, a = G.a, [x, y] = G.screen({ x: a.pos.x, y: a.pos.y, z: a.pos.z }), k = innerHeight / 402 * 1.5; G.mouse.x = clamp(x + dx * k, 4, innerWidth - 4); G.mouse.y = clamp(y + dy * k, 4, innerHeight - 4); G.mouse.t = G.time; return [x, y]; }
-  free() { if (!this.f.size) return; const G = this.G; for (const f of this.f.values()) this.b[f.n]?.classList.remove('held'); this.f.clear(); this.x = this.y = this.run = 0; G.inp.x = G.inp.y = 0; G.inp.sprint = false; G.holdAttack = G.holdMouse = G.holdGuard = false; }
+  free() { if (!this.f.size) return; const G = this.G; for (const f of this.f.values()) this.b[f.n]?.classList.remove('held'); this.f.clear(); this.x = this.y = this.run = 0; G.inp.x = G.inp.y = 0; G.inp.sprint = false; G.holdAttack = G.holdMouse = G.holdGuard = G.holdUse = false; }
   // ---------- every picture ----------
   tick(dt) {
     if (this.skipT > 0 && (!this.G.film || (this.skipT -= dt) <= 0)) { this.skipT = 0; document.body.classList.remove('askskip'); } if (!this.on) return; const G = this.G, I = G.inp, L = [...this.f.values()]; if (L.length && !this.live()) { this.free(); return; } const s = L.find(f => f.k === 'stick');
@@ -88,7 +88,7 @@ export class Touch {
   }
   which() { // which buttons are of use right now
     const G = this.G, s = G.save, B = this.b, u = this.ui, set = (n, on) => { const d = B[n]; if (d.classList.contains('away') === on) d.classList.toggle('away', !on); }, live = this.live(), hot = G.fightT > 0, kit = s.kit || [], fin = document.body.classList.contains('finoffer'), n0 = !fin && G.nearest && !G.cine ? G.nearest : null, person = /^talk/i.test(n0?.label || ''), n = person && hot ? null : n0; document.body.classList.toggle('person', person);
-    { let near = !G.fishing?.on && (hot || s.hp < G.maxHp * .72 || G.dark > .15 || G.a.act?.arm || this.G.holdAttack); if (G.fishing?.on) this.hotT = 0; else if (!near) for (const f of G.foes) if (!f.dead && !f.hidden && !f.ally && f.dist < 9) { near = 1; break; } this.hotT = near ? 2.4 : Math.max(0, (this.hotT || 0) - .12); const calm = !this.hotT; if (this.calm !== calm) { this.calm = calm; document.body.classList.toggle('calm', calm); } } // the skills come when a foe is near, when she is hurt or when the dark closes in
+    { let near = !G.fishing?.on && (hot || s.hp < G.maxHp * .72 || G.dark > .15 || G.a.act?.arm || this.G.holdAttack); if (G.fishing?.on) this.hotT = 0; else if (!near && kit.includes('hook') && u.teach?.ringNear?.()) near = 1; else if (!near) for (const f of G.foes) if (!f.dead && !f.hidden && !f.ally && f.dist < 9) { near = 1; break; } this.hotT = near ? 2.4 : Math.max(0, (this.hotT || 0) - .12); const calm = !this.hotT; if (this.calm !== calm) { this.calm = calm; document.body.classList.toggle('calm', calm); } } // the skills come when a foe is near, when she is hurt or when the dark closes in
     set('attack', true); set('roll', true); for (let i = 0; i < 4; i++) set('s' + i, !!kit[i] && !B['s' + i].classList.contains('low')); set('flask', s.flask > 0 && s.hp < G.maxHp * .72); set('tea', s.tea > 0 && s.lt < G.maxLt * .3); set('guard', G.arm === 'shield'); set('menu', true);
     const belt = u.belt?.() || s.arms || []; set('arm', belt.length > 1); if (belt.length > 1) { const id = belt[(belt.indexOf(G.arm) + 1) % belt.length]; if (this.next !== id) { this.next = id; B.arm.querySelector('svg').outerHTML = icon(id); } }
     set('use', fin || !!n); const w = fin ? 'Finish' : n ? WORD.find(q => q[0].test(n.label || ''))?.[1] || (n.label || '').split(' ')[0].slice(0, 9) || 'Use' : ''; if (w && this.word !== w) { this.word = w; B.use.lastChild.textContent = w; } B.use.classList.toggle('now', fin);

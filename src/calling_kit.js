@@ -58,7 +58,7 @@ const shown = G => { const i = S.want ? S.want.i : -1; if (i === S.lit) return; 
 // weigh(G, f, k, o) of a calling may make a blow heavier; want keeps a key that was pressed while a move still leads her
 export const S = { turn: null, spin: 0, want: null, roll: 0, mods: [], visit: -1, no: -9, lit: -1 };
 export function tools(G) { // only when every other file has put its own wrappers in place, so that these lie outermost
-  if (G.callingTools || !globalThis.WILDS) return; G.callingTools = S; const hit = G.hit, player = G.player;
+  if (G.callingTools || !G.armed) return; G.callingTools = S; const hit = G.hit, player = G.player;
   G.hit = function (f, k, dir, kb, poise, o = {}) { const c = this.calling?.now; if (c?.weigh && !o.worn) { let w = 1; try { w = c.weigh(this, f, k, o) ?? 1; } catch { w = 1; } if (w > 0 && Number.isFinite(w)) k *= w; } return hit.call(this, f, k, dir, kb, poise, o); };
   const skill = G.skill; G.skill = function (i) {
     const a = this.a, id = this.save.kit[i], k = this.SKILL?.[id]; if (a.dead) return; if (!k) return deny(this, i); if (!this.save.know.includes(id) || !this.calling.usable(id)) { S.want = null; return a.hop ? deny(this, i) : skill.call(this, i); }
@@ -89,7 +89,7 @@ export const wanted = (G, id) => { const w = S.want; return !!w && G.time < w.ti
 export const pay = (G, id) => { const k = G.SKILL?.[id], s = G.save; if (!k) return false; const c = k.cost * G.worn('cost', 1); if (s.lt < c) return false; s.lt -= c; G.calling.tell('skill', id); return true; };
 let last = -1;
 export function common(G, dt) { // once a step, whoever calls first
-  if (last === G.time) return; last = G.time; if (!G.callingTools) tools(G); if (WARM.length && globalThis.WILDS) warming(); if (!away(G)) flying(G); { const a = G.a; if (S.turn) { if (a.act === S.turn) S.spin = a.pose?.spin || 0; else if (!a.act) still(a, S.spin); else S.turn = null; } } const w = S.want, a = G.a, shut = away(G) || G.cine || G.ui.talking || G.ui.menu;
+  if (last === G.time) return; last = G.time; if (!G.callingTools) tools(G); if (WARM.length && G.armed) warming(); if (!away(G)) flying(G); { const a = G.a; if (S.turn) { if (a.act === S.turn) S.spin = a.pose?.spin || 0; else if (!a.act) still(a, S.spin); else S.turn = null; } } const w = S.want, a = G.a, shut = away(G) || G.cine || G.ui.talking || G.ui.menu;
   if (S.roll) { if (shut || G.time > S.roll) S.roll = 0; else if (!a.hop || breaks(a)) { const m = a.act, cut = a.hop; if (cut) { m.wind?.end?.(); if (S.turn === m) S.turn = null; a.hop = null; if (a.pose?.spin) still(a); a.act = m; } if (G.roll(G.inp.x, G.inp.y)) S.roll = 0; else if (cut) a.hop = cut; } }
   if (w) { const id = G.save.kit[w.i], k = G.SKILL?.[id], rest = G.cds[id] || 0; if (shut || !k) S.want = null; else if (G.time > w.till || rest > SOON && !a.hop) deny(G, w.i); else if (!(rest > 0) && !held(G, k)) { S.want = null; G.skill(w.i); } }
   shown(G);
