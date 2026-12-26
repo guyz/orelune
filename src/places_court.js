@@ -95,7 +95,7 @@ export function makeNight(W) {
 // ---------- Umbrel: a city on a rock, four streets high, with a second way over its roofs ----------
 const HOUSE = { houseA: [7.2, 7], houseB: [8, 6.6], houseC: [6, 6.6], houseD: [8, 6.8] };
 export function makeUmbrel(W) {
-  const P = new Court(W, 'umbrel', 2700, [-72, -62, 70, 86], { warp: 0, smooth: 0, seed: 53, theme: 'court', mist: -7.5, cool: 1, wet: -3.35, low: -16, ink: { floor: [122, 116, 148], roof: [92, 90, 124], deep: [44, 50, 84], open: [150, 146, 178], none: [22, 22, 38] } }), f = P.f, C = 'city', K = 'canal', V = 'white', R = (a, b, c, d, z, t = 'floor', F = C, o = {}) => f.lay(rect(a, b, c, d), { z, t, f: F, warp: 0, ...o }), no = { walk: false };
+  const P = new Court(W, 'umbrel', 2700, [-72, -62, 70, 86], { high: () => 0, tier: .55, warp: 0, smooth: 0, seed: 53, theme: 'court', mist: -7.5, cool: 1, wet: -3.35, low: -16, ink: { floor: [122, 116, 148], roof: [92, 90, 124], deep: [44, 50, 84], open: [150, 146, 178], none: [22, 22, 38] } }), f = P.f, C = 'city', K = 'canal', V = 'white', R = (a, b, c, d, z, t = 'floor', F = C, o = {}) => f.lay(rect(a, b, c, d), { z, t, f: F, warp: 0, ...o }), no = { walk: false };
   P.tint = [1.16, 1.03, .82];
   R(-58, -41, 44, -33.5, 0); R(-3.7, -34, 44, -26, 0); R(-58, -33.5, -16.5, -26, 0, 'floor', C, no); R(44, -41, 72, 24, 9, 'roof', C, no); R(-72, -41, -58, 24, 9, 'roof', C, no);
   R(-3.7, -26, 44, -16, 3); R(6, -33, 18, -26, 6, 'roof'); R(-1, -16, 44, 13.5, 6); R(-16.5, -10.4, -1, 13.5, 6); R(-16.5, 13.5, 44, 21, 6, 'floor', C, no); R(-16.5, -16, -1, -10.4, 3); R(-16.5, -34, -12.3, -16, 0); R(-12.3, -42, -3.7, -16, -4.6, 'deep', K); R(-7.2, -34.4, -3.7, -16, -3, 'floor', K);
@@ -167,7 +167,7 @@ export function makeUmbrel(W) {
 
 // ---------- the palace: mirrors, a library, a garden under glass, a small room, a long stair, the roof ----------
 export function makePalace(W) {
-  const P = new Court(W, 'palace', 3000, [-50, -56, 50, 126], { warp: 0, smooth: 0, seed: 67, theme: 'palace', mist: -9, cool: 1, low: -16, ink: { floor: [150, 148, 186], grass: [96, 112, 140], roof: [70, 68, 100], none: [22, 22, 38] } }), f = P.f, V = 'white', G = disc(0, 102, 13.6), lay = (a, b, c, d, z, t = 'floor', o = {}) => f.lay(rect(a, b, c, d), { z, t, f: V, warp: 0, ...o });
+  const P = new Court(W, 'palace', 3000, [-50, -56, 50, 126], { high: () => 0, tier: .55, warp: 0, smooth: 0, seed: 67, theme: 'palace', mist: -9, cool: 1, low: -16, ink: { floor: [150, 148, 186], grass: [96, 112, 140], roof: [70, 68, 100], none: [22, 22, 38] } }), f = P.f, V = 'white', G = disc(0, 102, 13.6), lay = (a, b, c, d, z, t = 'floor', o = {}) => f.lay(rect(a, b, c, d), { z, t, f: V, warp: 0, ...o });
   P.tint = [1.08, 1.01, .92];
   P.rooms([[rect(-7.4, -47, 7.4, -33), 0, { n: 5.4 }], [rect(-20, -29, 20, -8), 0, { n: 5.8, e: 5.8, w: 5.8 }], [rect(-34, -25, -23, -13), 0, { n: 4.4 }], [rect(25, -27, 39, 4), 3, { n: 5.4, e: 5, w: 3 }], [rect(-4, -6, 4, 9), 0, { bare: 1 }], [rect(-17, 13, 17, 40), 3, { n: 6, e: 5, w: 5, t: 'grass' }], [rect(22, 25, 34, 37), 6, { n: 4.4, e: 3.4, w: 3 }], [rect(-6, 43, 6, 69), 3, { bare: 1 }], [rect(-14, 70, 14, 86), 12, { n: .8, s: .9 }]], V);
   for (const [a, b, c, d, z] of [[-5.7, -8, -4, 12, 5.4], [4, -8, 5.7, 12, 5.4], [-7.7, 40, -6, 70, 13.4], [6, 40, 7.7, 70, 13.4]]) lay(a, b, c, d, z, 'roof', { walk: false });

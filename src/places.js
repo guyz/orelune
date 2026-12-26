@@ -97,7 +97,7 @@ export function* buildRise(W) {
   P.mood = G => G.a.pos.y > 104 ? 'gate' : G.a.pos.y > 70 ? 'snow' : 'rise'; P.finish(); return P;
 }
 export function* buildKeep(W) {
-  const P = new Place(W, 'keep', 900, [-44, -22, 44, 116], { warp: 0, rough: 0, mist: -5.6, smooth: 9, round: disc(0, 98, 13), cool: 0, seed: 29, low: -14 }), f = P.f, B = (a, b, c, d, z, t, face, walk = true) => f.lay(rect(a, b, c, d), { z, t, f: face, walk });
+  const P = new Place(W, 'keep', 900, [-44, -22, 44, 116], { warp: 0, rough: 0, mist: -5.6, smooth: 9, round: disc(0, 98, 13), cool: 0, seed: 29, low: -14, high: (x, y, z) => Math.abs(z - 3) > .2 || y > 28 ? 0 : y < -7.4 ? 2 : Math.abs(x) > 22.4 ? 1 : 0 }), f = P.f, B = (a, b, c, d, z, t, face, walk = true) => f.lay(rect(a, b, c, d), { z, t, f: face, walk });
   B(-26, -11, 26, 28, 3, 'snowfloor', 'curtain'); B(-22.5, -7.5, 22.5, 24, 0, 'snowfloor'); B(-26, 23.5, 26, 27, 4.4, 'roof', 'curtain', false); B(-22.5, 14, -22, 24, 0); // the walls with their walk, and the outer court
   B(-6, -11.5, 6, -6.5, 7.4, 'roof', 'curtain', false); B(-5.5, 23, 5.5, 27.5, 7.4, 'roof', 'curtain', false); B(-2, 22, 2, 28, 0, 'floor'); B(-2, -12, 2, -6, 0, 'floor');
   B(22.5, 7, 26, 11, 0, 'snowfloor');                                                       // the east walk has fallen in
