@@ -116,3 +116,7 @@ html.small #menu:not(.shop,.hunts) nav.odd .x{grid-column:auto;flex-direction:co
 .touch .item button{min-height:3.1rem;min-width:4.4rem}
 .touch .post5::after{content:"";position:absolute;inset:-.1rem -1.5rem}
 html.slim .touch .sets .pick span,html.slim.touch .sets .pick span{padding:.72rem .28rem}.tip kbd.tk{margin-right:.4rem}
+/* ---------- what to do now, always there, in the place of the large sheet ---------- */
+.touch .quest1{display:block;position:absolute;left:var(--el);top:calc(var(--et) + 6.9rem);max-width:19rem;padding:.3rem .8rem .36rem .7rem;font:600 max(1rem,var(--lo))/1.28 var(--book);color:#fff0d2;text-wrap:pretty;background:linear-gradient(90deg,rgba(26,13,18,.72),rgba(26,13,18,.58) 70%,rgba(26,13,18,.30));border-left:.2rem solid #d9a653;border-radius:.2rem .5rem .5rem .2rem;transition:opacity .4s}.touch .quest1.off,.touch.news .quest1{opacity:0}.touch.fray:not(.news) .quest1:not(.off){opacity:.45}
+html.small .touch .quest1{top:calc(var(--et) + 4.1rem);max-width:18.8rem;--lo:12.3px}html.slim .touch .quest1{max-width:15.6rem}html.slim .touch:has(.learn:not(.off)) .quest1{opacity:0}
+html.small .touch:not(.news) .signs,html.small .touch:not(.news) .toasts{top:calc(var(--et) + 4.7rem + var(--quest,0px))}html.tab .touch .signs{top:calc(var(--et) + 7.6rem + var(--quest,0px))}
