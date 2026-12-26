@@ -4,13 +4,11 @@ import { ACTS } from './acting_moves.js';
 import { shape, WHO, gestureFor } from './acting_folk.js';
 import { drawn } from './look.js';
 import { PUFF, EMBER, STREAK, SOFT, STAR } from './fx.js';
+import { pace, ahead as front0, running, hips, push, roll, leave, fly } from './stride.js';
 // Acting and movement. Feet stay where they were put until they step again, the body carries its weight over them,
 // and people rest, look about, talk with their hands and do their own small work.
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI, TAU = PI * 2, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, yawTo = (dx, dy) => Math.atan2(dx, -dy), rr = (a, b) => a + (b - a) * Math.random();
 let G = null; const quiet = () => !!(G && (G.film || G.cine));
-// ---------- how long a step takes and how much of it the foot is on the ground, by speed (in body lengths of the figure) ----------
-const PACE = [[0, 1.06, .66], [.9, .96, .62], [1.5, .79, .585], [2.1, .66, .54], [2.7, .585, .49], [3.3, .545, .44], [3.95, .505, .40], [5, .45, .355], [7, .40, .32]];
-const pace = sp => { let i = 0; while (i < PACE.length - 2 && sp > PACE[i + 1][0]) i++; const a = PACE[i], b = PACE[i + 1], u = clamp((sp - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
 // a pull that swings past its rest and settles: x, v per axis
 const spring = (q, to, k, c, dt) => { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { q.v += ((to - q.x) * k - q.v * c) * h; q.x += q.v * h; } return q.x; };
 const SIDE = { R: -1, L: 1 }, OTHER = { R: 'L', L: 'R' };
@@ -18,7 +16,7 @@ export const TUNE = { slip: 1, lean: 1, brace: 1, twist: 1, sway: 1 }; // streng
 
 export class Legs {
   constructor(a, o = {}) {
-    this.a = a; this.o = o; this.r = {}; for (const k of 'RL') this.r[k] = a.b[a.ix['ft' + k]]; const b = a.b, X = a.ix; this.len = b[X.thR].distanceTo(b[X.shR]) + b[X.shR].distanceTo(b[X.ftR]); this.hipZ = b[X.thR].z; this.f = { R: this.foot('R'), L: this.foot('L') }; this.was = V(1e9, 0, 0); this.still = 9; this.hz = 0; this.hw = 0; this.turnK = 0; this.sx = { x: 0, v: 0 }; this.sy = { x: 0, v: 0 }; this.env = { ice: 0, wade: 0, push: 0, wx: 0, wy: 0, up: 0 }; this.side = 1; this.c = 1; this.add = {};
+    this.a = a; this.o = o; this.r = {}; for (const k of 'RL') this.r[k] = a.b[a.ix['ft' + k]]; const b = a.b, X = a.ix; this.l1 = b[X.thR].distanceTo(b[X.shR]); this.l2 = b[X.shR].distanceTo(b[X.ftR]); this.len = this.l1 + this.l2; this.k = this.len / .767; this.ankle = b[X.ftR].z; this.hipZ = b[X.thR].z; this.f = { R: this.foot('R'), L: this.foot('L') }; this.was = V(1e9, 0, 0); this.still = 9; this.hz = 0; this.hw = 0; this.turnK = 0; this.sx = { x: 0, v: 0 }; this.sy = { x: 0, v: 0 }; this.env = { ice: 0, wade: 0, push: 0, wx: 0, wy: 0, up: 0 }; this.side = 1; this.c = 1; this.add = {};
     const old = a.gait.bind(a); a.gait = (sp, dt, lv) => this.gait(old, sp, dt, lv); a.legs = this;
   }
   foot(k) { return { k, up: 0, u: 0, u0: 0, x: 0, y: 0, z: 0, yaw: 0, pt: 0, F: { x: 0, y: 0, z: 0, tw: 0, pt: 0 }, S: { x: 0, y: 0, z: 0, tw: 0, pt: 0 } }; }
@@ -29,12 +27,12 @@ export class Legs {
     const a = this.a, W = G?.W; if (!W || a.floorZ !== undefined) return a.floorZ ?? a.pos.z; const P = W.place; let z = W.z(x, y, P ? a.pos.z : undefined); if (P && !a.on) for (const r of P.f.ramps) { const hx = (r.dir === 'n' || r.dir === 's' ? r.w : r.run) / 2 + .02, hy = (r.dir === 'n' || r.dir === 's' ? r.run : r.w) / 2 + .02; if (Math.abs(x - P.f.ox - r.x) < hx && Math.abs(y - r.y) < hy && Math.abs(r.run - 4.8) < .01 && r.z1 - r.z0 > 2.9) { if (z > r.z0 - .1 && z < r.z1 + .1) z = r.z0 + Math.round((z - r.z0) / .3) * .3; this.step = r; break; } }
     return Math.abs(z - a.pos.z) > .62 ? a.pos.z : z;
   }
-  rest(k, h = 0) { // where a foot stands when nothing pulls at it; h turns the hips
-    const r = this.r[k], st = this.stance, x = r.x * this.wide + (st ? st[k][0] : 0), y = r.y + (st ? st[k][1] : 0), c = cos(h), s = sin(h); return { x: x * c - y * s, y: x * s + y * c, tw: h + (st ? st[k][2] : SIDE[k] * .10) };
+  rest(k, h = 0, n = 1) { // where a foot stands when nothing pulls at it; h turns the hips, n brings the feet closer together
+    const r = this.r[k], st = this.stance, x = r.x * this.wide * n + (st ? st[k][0] : 0), y = r.y + (st ? st[k][1] : 0), c = cos(h), s = sin(h); return { x: x * c - y * s, y: x * s + y * c, tw: h + (st ? st[k][2] : SIDE[k] * .10) };
   }
   reset() { this.wide = 1; for (const k of 'RL') { const f = this.f[k], q = this.rest(k), w = this.world(q.x, q.y); f.up = 0; f.x = w.x; f.y = w.y; f.z = this.ground(w.x, w.y); f.yaw = this.a.yaw + q.tw; f.pt = 0; Object.assign(f.F, { x: q.x, y: q.y, z: 0, tw: q.tw, pt: 0 }); } this.hz = 0; this.piv = null; this.still = 9; }
   lift(f, u0 = 0, dur = 0) { f.up = 1; f.u = 0; f.u0 = u0; f.dur = dur; f.small = dur > 0; f.S = { ...f.F, z: (f.z - this.a.pos.z) / this.a.scale }; f.pt0 = f.F.pt; f.h0 = f.F.h || 0; }
-  land(f, run) { f.up = 0; const w = f.lw && f.F.h < .05 ? f.lw : this.world(f.F.x, f.F.y); f.lw = null; f.x = w.x; f.y = w.y; f.z = this.ground(w.x, w.y); f.yaw = this.a.yaw + f.F.tw; f.hit = 0; if (this.a.legs.quick > .5) { this.a.step = f.k; this.a.onStep?.(f.k, run); } }
+  land(f, run) { f.up = 0; const w = f.lw && f.F.h < .05 ? f.lw : this.world(f.F.x, f.F.y); f.lw = null; if (f.fk > .01) { const o = roll(f.F.pt, this.k), t = this.a.yaw + f.F.tw, m = o.y * f.fk * this.a.scale; w.x -= sin(t) * m; w.y += cos(t) * m; } /* it comes down on the heel, and this is where the whole sole will lie */ f.x = w.x; f.y = w.y; f.z = this.ground(w.x, w.y); f.yaw = this.a.yaw + f.F.tw; f.hit = 0; if (this.a.legs.quick > .5) { this.a.step = f.k; this.a.onStep?.(f.k, run); } }
   gait(old, sp, dt, lv) {
     const a = this.a, E = this.env, act = a.act, bl = a.blend, P = a.pose || {}, held = act || a.hop || bl > .02 && P.spin; this.quick = sp;
     if (this.was.distanceToSquared(a.pos) > .81 || !dt) this.reset(); else if (a.on) { const x = a.pos.x - this.was.x - (a.vel.x + (a.kb?.x || 0)) * dt, y = a.pos.y - this.was.y - (a.vel.y + (a.kb?.y || 0)) * dt, m = hyp(x, y) > .004 ? 1 : 0; for (const k of 'RL') { const f = this.f[k]; f.x += x * m; f.y += y * m; if (!f.up) f.z = this.ground(f.x, f.y); } } this.was.copy(a.pos); // a raft or a lift carries the feet along this.wide = damp(this.wide ?? 1, 1 + .35 * E.ice + .15 * E.wade, 6, dt);
@@ -63,39 +61,44 @@ export class Legs {
   walk(sp, dt, lv, P, bl) {
     const a = this.a, E = this.env, s = a.scale, ice = E.ice, go = sp > (this.on ? .14 : .22), d = sp > .02 ? { x: lv.x / (sp * s), y: lv.y / (sp * s) } : { x: 0, y: -1 }; const l = hyp(d.x, d.y) || 1; d.x /= l; d.y /= l; if (go) this.d = d;
     let [Tc, S] = pace(sp); Tc *= (a.cad || 1) * (1 - .30 * ice) * (1 + .10 * E.wade) * (1 - .16 * E.push); if (E.up) Tc *= lerp(1, .84, ss(1.2, 2.6, sp)); if (ice) S = lerp(S, Math.max(S, .60), ice);
-    const run = ss(1.7, 3.9, sp) * (1 - .8 * ice), reach = Math.min(.96, sp * Tc * S), front = .5 - .075 * ss(1, 3, sp); // most of a step lies behind the body
+    const run = ss(1.7, 3.9, sp) * (1 - .8 * ice), reach = Math.min(.96, sp * Tc * S), front = front0(sp), quick = running(sp); // most of a step lies behind the body
     // the hips turn toward where she goes, up to what a back can twist; past the side she walks backward
     const th = yawTo(d.x, d.y), sideK = go ? ss(.15, .5, sp) : 0; if (go) { if (this.back ? Math.abs(th) < 1.75 : Math.abs(th) > 2.0) this.back = !this.back; } else this.back = false; const want = go ? clamp(this.back ? wrap(th - PI) : th, -.92, .92) * sideK * TUNE.twist : 0; this.hw = damp(this.hw, want, 9, dt); const hw = this.hw;
     this.gw = damp(this.gw ?? 0, go ? 1 : 0, go ? 11 : 8, dt); const w = this.gw; this.quick = sp;
     if (go && !this.on) { this.on = 1; this.start(d, S); } if (!go && this.on) { this.on = 0; this.still = 0; this.done = 0; for (const k of 'RL') { const f = this.f[k]; if (f.up) f.dur = Math.max(.10, .24 * (1 - f.u)) / Math.max(.2, 1 - f.u); } } this.still += dt;
     const piv = this.piv; if (piv && (piv.t += dt) > piv.dur) this.piv = null;
     if (go) { // the step clock runs a little faster when a foot has fallen too far behind
-      let late = 0; for (const k of 'RL') { const f = this.f[k]; if (!f.up) { this.fig(f.x, f.y, f.F); const q = this.rest(k, hw), al = (f.F.x - q.x) * d.x + (f.F.y - q.y) * d.y, off = hyp(f.F.x - q.x, f.F.y - q.y), p = (a.phase + (k === 'R' ? 0 : .5)) % 1, plan = p < S ? front - p / S : front - 1; late = Math.max(late, (plan * reach - al) / Math.max(.25, reach), (off - .56) * 4); } }
+      let late = 0; for (const k of 'RL') { const f = this.f[k]; if (!f.up) { this.fig(f.x, f.y, f.F); const q = this.rest(k, hw), al = (f.F.x - q.x) * d.x + (f.F.y - q.y) * d.y, off = hyp(f.F.x - q.x, f.F.y - q.y), p = (a.phase + (k === 'R' ? 0 : .5)) % 1, plan = p < S ? front - p / S : front - 1; late = Math.max(late, (plan * reach - al) / Math.max(.25, reach), (off - .60) * 4); f.F.x += f.sx || 0; f.F.y += f.sy || 0; } }
       a.phase = (a.phase + dt / Tc * (1 + clamp(late * 1.6, 0, 1.6))) % 1;
     }
-    let low = 0; const feet = {}, other = {}; for (const k of 'RL') other[k] = this.f[OTHER[k]];
+    const near = 1 - lerp(.30, .36, quick) * w * Math.max(0, cos(wrap(th - hw))) * (this.back ? 0 : 1) * (1 - ice), lv0 = go ? leave(sp, S, reach, this.k) : null, high = this.hipZ + hips(a.phase, S, sp, this.k); /* people who walk set their feet almost under the middle of the body */ let low = 0; const feet = {}, other = {}; for (const k of 'RL') other[k] = this.f[OTHER[k]];
     if (!go) this.settle(dt);
     for (const k of 'RL') {
-      const f = this.f[k], F = f.F, r = this.r[k], p = (a.phase + (k === 'R' ? 0 : .5)) % 1, q = this.rest(k, hw); let h = 0, pt = 0; const bk = this.back ? 1 : 0, fw = go ? cos(wrap(th - F.tw)) : 1;
-      if (go) { if (!f.up && p >= S && !f.hold) this.lift(f, (p - S) / (1 - S)); else if (f.up && !f.dur && p < S) this.land(f, run); if (p < S) f.hold = 0; }
+      const f = this.f[k], F = f.F, r = this.r[k], p = (a.phase + (k === 'R' ? 0 : .5)) % 1, q = this.rest(k, hw, near); let h = 0, pt = 0; const bk = this.back ? 1 : 0, fw = go ? cos(wrap(th - F.tw)) : 1;
+      if (go) { if (!f.up && p >= S && !f.hold && (p - S) / (1 - S) > .80) { const e = (f.F.x - q.x) * d.x + (f.F.y - q.y) * d.y; if (Math.abs(e - front * reach) < .20) f.hold = 1; } /* the step is nearly over and the foot is almost there: it stays */ if (!f.up && p >= S && !f.hold) { this.lift(f, (p - S) / (1 - S)); const m = f.u0 < .16 && f.hit > .08 ? 1 : 0; f.v0 = m ? lv0.y : 0; f.w0 = m ? lv0.z : 0; if (m && f.fs > .5) { const v = clamp(f.pt0 + clamp(f.dp || 0, 0, .3), 0, 1.35), o = roll(v, this.k, this.o2 ||= {}), t = f.F.tw; this.fig(f.x, f.y, f.S); f.S.x += sin(t) * o.y; f.S.y -= cos(t) * o.y; f.pt0 = v; f.h0 = o.z; } /* the sole goes on rolling in the very picture in which it leaves the ground */ } else if (f.up && !f.dur && p < S) this.land(f, run); if (p < S) f.hold = 0; }
       if (f.up) {
         if (f.dur) { f.u += dt / f.dur; if (f.u >= 1 && !(go && f.dur)) { f.u = 1; } } else f.u = clamp(((p - S) / (1 - S) - f.u0) / (1 - f.u0)); const u = clamp(f.u); let tx = q.x, ty = q.y, tw = q.tw;
         if (go || f.brace) { const rc = f.brace ? 0 : reach * front; tx += d.x * rc; ty += d.y * rc; if (f.brace) { const b = this.fig(f.brace.x, f.brace.y); tx = b.x; ty = b.y; } }
         const g = this.world(tx, ty), z1 = (this.ground(g.x, g.y) - a.pos.z) / s, z0 = f.S.z; if (this.step) { this.tread(g, d, f); const b = this.fig(g.x, g.y); tx = b.x; ty = b.y; }
-        const m0 = f.small ? 0 : .35, m1 = f.small ? 0 : -.62 * (1 - S) / S * (1 - f.u0), u2 = u * u, u3 = u2 * u, c = (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) + (u3 - u2) * m1; if (f.brace) { const e = ss(0, 1, u); this.fig(lerp(f.wx, f.brace.x, e), lerp(f.wy, f.brace.y, e), F); } else { F.x = lerp(f.S.x, tx, c); F.y = lerp(f.S.y, ty, c); } { const o = other[k], sx = SIDE[k]; if (o && !f.brace && Math.abs(hw) < .3) { const gap = (F.x - o.F.x) * sx; if (gap < .10 && Math.abs(F.y - o.F.y) < .22) F.x += (.10 - gap) * sx * (1 - Math.abs(F.y - o.F.y) / .22); } }
+        const m0 = f.small ? 0 : .35, m1 = f.small ? 0 : -.62 * (1 - S) / S * (1 - f.u0), u2 = u * u, u3 = u2 * u, c = (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) + (u3 - u2) * m1; if (f.brace) { const e = ss(0, 1, u); this.fig(lerp(f.wx, f.brace.x, e), lerp(f.wy, f.brace.y, e), F); } else { F.x = lerp(f.S.x, tx, c); F.y = lerp(f.S.y, ty, c); } { const o = other[k], sx = SIDE[k]; if (o && !f.brace && Math.abs(hw) < .3) { const gap = (F.x - o.F.x) * sx; if (gap < .092 && Math.abs(F.y - o.F.y) < .22) F.x += (.092 - gap) * sx * (1 - Math.abs(F.y - o.F.y) / .22); } }
         f.lw = this.world(F.x, F.y); F.tw = f.S.tw + wrap(tw - f.S.tw) * ss(.1, .9, u); const dist = hyp(tx - f.S.x, ty - f.S.y), up = z1 - z0; F.z = lerp(z0, z1, up > .02 ? ss(0, .62, u) : up < -.02 ? ss(.30, 1, u) : u); const hump = sin(PI * u ** .74) ** 1.15; h = (f.h0 || 0) * (1 - u) ** 2 + (f.small ? .030 + .055 * Math.min(1, dist / .4) : lerp(.046, .135, run) * (1 - .35 * ice) + .05 * E.wade + .02 * E.push) * hump + Math.abs(up) * .16 * sin(PI * u); if (f.brace) h *= .5;
         const p1 = f.small || f.brace ? 0 : bk ? .26 : E.up > 0 ? .06 : E.up < 0 ? .22 : lerp(-.24, -.14, run) * Math.max(0, fw) * (1 - ice); pt = lerp(f.pt0 || 0, p1, ss(.10, .85, u)) + (f.small ? .12 * sin(PI * u) : lerp(.10, .34, run) * sin(PI * Math.min(1, u * 1.7)) * (1 - ss(.45, .9, u)));
+        { const to = go && !f.small && !f.brace && !f.dur && !bk ? ss(.25, .85, cos(wrap(th - hw))) * (1 - ice) : 0; f.fk = f.u0 < .03 && f.u < .02 ? to : damp(f.fk || 0, to, 34, dt); } if (f.fk > .01) { // the leg moves as a leg does: thigh first, the shin swings after it, the heel leads the toes down
+          const lx = -d.y, ly = d.x, y0 = (f.S.x - q.x) * d.x + (f.S.y - q.y) * d.y, s0 = (f.S.x - q.x) * lx + (f.S.y - q.y) * ly, st = f.st0 ||= {}; if (f.u <= u && f.stU !== f.S) { f.stU = f.S; st.high = high; } const o = fly(u, Object.assign(st, { u0: f.u0, y0, h0: f.h0 || 0, pt0: f.pt0 || 0, v0: f.v0 || 0, w0: f.w0 || 0, v: reach / S * (1 - S) }), sp, S, front * reach, high, this.l1, this.l2, this.ankle, this.k, this.o1 ||= {}), side = s0 * (1 - ss(0, .7, u)) , x = q.x + d.x * o.y + lx * side, y = q.y + d.y * o.y + ly * side; F.x = lerp(F.x, x, f.fk); F.y = lerp(F.y, y, f.fk); h = lerp(h, o.z + Math.abs(up) * .10 * sin(PI * u) + .04 * E.wade * sin(PI * u), f.fk); pt = lerp(pt, o.pt, f.fk); f.lw = this.world(F.x, F.y);
+        }
         if (f.dur && f.u >= 1 || f.brace && f.u >= 1) { this.land(f, .2); f.dur = 0; f.brace = null; if (go && p >= S) f.hold = 1; }
       }
       if (!f.up) {
         if (ice && go) { const sl = ice * .32 * TUNE.slip; f.x += a.vel.x * dt * sl; f.y += a.vel.y * dt * sl; } this.fig(f.x, f.y, F); F.z = (f.z - a.pos.z - (a.air || 0)) / s; let t = wrap(f.yaw - a.yaw); if (Math.abs(t - q.tw) > .85) { t = q.tw + clamp(t - q.tw, -.85, .85); f.yaw = a.yaw + t; } F.tw = t; f.hit = (f.hit ?? 1) + dt;
         const al = (F.x - q.x) * d.x + (F.y - q.y) * d.y, u = clamp(front - al / Math.max(.3, reach), 0, 1.25); let raise = 0; if (go) raise = bk ? 0 : ss(.58, 1.02, u) * Math.max(0, fw); else { const back = Math.max(0, F.y - q.y); raise = ss(.12, .42, back); }
-        const y0 = f.lp ?? 0; f.lp = damp(y0, 0, 26, dt); pt = f.lp + .62 * raise * (1 - .6 * ice); h = .092 * raise * (1 - .6 * ice);
+        const y0 = f.lp ?? 0; f.lp = damp(y0, 0, go ? 2.6 / (.16 * S * Tc) : 26, dt); pt = f.lp + .62 * raise * (1 - .6 * ice); h = .092 * raise * (1 - .6 * ice); const m = f.fs = damp(f.fs ?? 0, go && !bk ? ss(.25, .85, fw) * (1 - ice) : 0, 60, dt); f.sx = f.sy = 0; if (m > .01) { // the sole rolls: heel, flat, ball. When the leg runs out behind her, the heel comes up as far as it must
+            let up = go ? push(clamp(u), sp) : 0; const c = sin(F.tw), e = -cos(F.tw), H = a.mp[a.ix['th' + k]], most = this.len * lerp(.992, .986, quick), R = this.o2 ||= {}, far = v => { roll(v, this.k, R); return hyp(F.x + c * R.y - H.x, F.y + e * R.y - H.y, F.z + R.z + r.z - H.z) - most; }; if (al < .02 && far(up) > 0) { let lo = up, hi = 1.3; for (let i = 0; i < 7; i++) { const v = (lo + hi) / 2; if (far(v) > 0) lo = v; else hi = v; } up = hi; } const v = f.lp * (up > .02 ? 1 - ss(.02, .2, up) : 1) + up; roll(v, this.k, R); f.sx = c * R.y * m; f.sy = e * R.y * m; F.x += f.sx; F.y += f.sy; pt = lerp(pt, v, m); f.dp = pt - F.pt; h = lerp(h, R.z, m); f.fk = m;
+          }
       }
       F.pt = pt; F.h = h; if (f.up) f.lp = pt; const te = this.toes?.()?.['f' + k], tp = this.toes?.()?.['pt' + k]; const fo = P['f' + k], fast = w * run; feet[k] = { x: F.x - r.x * (1 - .25 * fast) - (fo ? fo[0] * bl : 0) + (te ? te[0] : 0), y: F.y - r.y - (fo ? fo[1] * bl : 0) + (te ? te[1] : 0), z: F.z + h - (fo ? fo[2] * bl : 0) + (te ? te[2] : 0), pt: pt + (tp ? tp[0] : 0), tw: F.tw };
-      const X = a.ix, H = a.mp[X['th' + k]], dx = F.x - H.x, dy = F.y - H.y, top = F.z + h + r.z + Math.sqrt(Math.max(.05, (this.len * .986) ** 2 - dx * dx - dy * dy)); low = Math.min(low, top - (H.z - this.hz));
+      const X = a.ix, H = a.mp[X['th' + k]], dx = F.x - H.x, dy = F.y - H.y, top = F.z + h + r.z + Math.sqrt(Math.max(.05, (this.len * .986) ** 2 - dx * dx - dy * dy)); if (!(f.up && f.fk > .5 && f.u < .72)) low = Math.min(low, top - (H.z - this.hz));
     }
-    this.step = null; const lowT = Math.max(-.24, low); this.hz = damp(this.hz, lowT, lowT < this.hz ? 24 : 9, dt); const O = { run, st: S, feet, w: this.gw }; this.sums(dt, sp, lv, O); this.up('hip', 2, this.hz); if (Math.abs(hw) > .004) { this.up('hr', 2, hw); this.up('sp', 2, -hw * .46); this.up('ch', 2, -hw * .54); } O.add = this.add; return O;
+    this.step = null; const lowT = Math.max(-.24, low); this.hz = damp(this.hz, lowT, lowT < this.hz ? 24 : 9, dt); const O = { run, st: S, feet, w: this.gw, pz: hips(a.phase, S, sp, this.k), knee: this.gw * Math.max(near < 1 ? 1 : 0, 0), quick }; this.sums(dt, sp, lv, O); this.up('hip', 2, this.hz); if (Math.abs(hw) > .004) { this.up('hr', 2, hw); this.up('sp', 2, -hw * .46); this.up('ch', 2, -hw * .54); } O.add = this.add; return O;
   }
   hold(x, y) { const P = this.piv; if (!P) return [x, y]; const k = Math.exp(-P.t * 32), m = ss(.01, .11, P.t); return [lerp(P.vx * k, x, m), lerp(P.vy * k, y, m)]; } // the old speed runs out before the new one comes
   tread(g, d, f) { // the sole goes to the middle of a tread
