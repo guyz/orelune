@@ -1,3 +1,4 @@
+import { PACE, FAST } from './agile.js';
 import * as T from '../vendor/three.module.js';
 import { armed } from './look_arms.js';
 import { CARRY, move } from './rig.js';
@@ -327,7 +328,7 @@ export class Arms {
       if (t > m.hit[0] + .10 && !m.puff) { m.puff = 1; const x = a.pos.x + Math.sin(a.yawT) * 1.4, y = a.pos.y - Math.cos(a.yawT) * 1.4; dust(G, long ? x : a.pos.x, long ? y : a.pos.y, a.pos.z, long ? 7 : 4, 1.7, {}); if (long) G.snd.play('hit', .4); } if (t > .78 && il > .1) this.stopAct(); return;
     }
     // a change of weapon never stops her feet
-    const sp = (G.inp.sprint ? 6.3 : 4.3) * Math.min(1, il) * G.worn('speed', 1); a.want.x = damp(a.want.x, ix * sp, 14, dt); a.want.y = damp(a.want.y, iy * sp, 14, dt); if (il > .08) G.turn(a, yawTo(ix, iy), 13, dt); else a.yawV = damp(a.yawV, 0, 10, dt);
+    const sp = (G.inp.sprint ? FAST : PACE) * Math.min(1, il) * G.worn('speed', 1); a.want.x = damp(a.want.x, ix * sp, 14, dt); a.want.y = damp(a.want.y, iy * sp, 14, dt); if (il > .08) G.turn(a, yawTo(ix, iy), 13, dt); else a.yawV = damp(a.yawV, 0, 10, dt);
   }
   leap(dir, f, hot) { // low past the foe and out behind it: the cuts stay shut until she has come to rest
     const G = this.G, a = this.a, sx = Math.sin(dir), sy = -Math.cos(dir), D = f ? clamp(Math.hypot(f.a.pos.x - a.pos.x, f.a.pos.y - a.pos.y) + f.a.r + 1.05, 2.2, 5.2) : 2.9, big = f && f.a.r > 1.15, s = { go: 0, cut: [], x: a.pos.x, y: a.pos.y }; const far = big ? Math.max(.4, D - f.a.r * 2 - 1.3) : D;

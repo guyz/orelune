@@ -3,6 +3,7 @@ import { clamp, lerp, damp, ss, wrap } from './rig.js';
 import { U, drawn } from './look.js';
 import { EMBER, SOFT, STREAK, RING, STAR, PUFF, PETAL } from './fx.js';
 import { ARTS, GOLD, TAU, V, busy, dust, facing, lead, level, lines, rr, solid, yawTo } from './skills_climb.js';
+import { LED, loose, letGo, breaks, isOut, leave } from './agile.js';
 import { CUT, FLIGHT, SCAR, THREAD, WOUND, FLASH, REED, SIGHT, GLINT, CHIP, LEAF } from './arms_ink.js';
 // What the callings of the Warden, the Dancer and the Hunter share: playing a move, finding foes, marks on the ground, a key pressed too early.
 export { T, U, ARTS, GOLD, TAU, V, CUT, FLIGHT, SCAR, THREAD, WOUND, FLASH, REED, SIGHT, GLINT, CHIP, LEAF, EMBER, SOFT, STREAK, RING, STAR, PUFF, PETAL, busy, clamp, damp, drawn, dust, facing, lead, lerp, level, lines, rr, solid, ss, wrap, yawTo };
@@ -50,7 +51,7 @@ export function warming() { for (let i = WARM.length - 1; i >= 0; i--) { const q
 // What stands in the way often passes by itself: a jump, a roll, a blow, a flinch, the last second of the skill's rest. Then the key is kept and its place in the row stands out until the skill comes. Everything else answers at once with a shake and a sound.
 const KEPT = 1.3, SOON = 1, BOLD = new Set(['sweep', 'bolt', 'mend', 'dawn']), CUTTERS = new Set(['keeper', 'breaker', 'bearer']); // these cut into a blow
 const CHAIN = new Set(['dancer_heron']), TWICE = new Set(['keeper_gate', 'keeper_oath']); // a second press belongs to the skill itself
-const held = (G, k) => { const a = G.a, m = a.act, t = m ? m.t / m.dur : 1; return !!(a.hop || m && (m.name === 'roll' ? t < .6 : ['spin', 'cast', 'raise', 'hurt'].includes(m.name) && t < .7) || !BOLD.has(k.id) && !CUTTERS.has(k.own) && (busy(a) || G.arts?.hook)); };
+const held = (G, k) => { const a = G.a, m = a.act, t = m ? m.t / m.dur : 1; return !!(a.hop && !loose(a) || m && (m.name === 'roll' ? t < .5 : ['spin', 'cast', 'raise', 'hurt'].includes(m.name) && t < Math.min(.7, m.name === 'spin' ? .7 : leave(m))) || !BOLD.has(k.id) && !CUTTERS.has(k.own) && (busy(a) && !loose(a) || G.arts?.hook)); };
 const deny = (G, i) => { S.want = null; const d = G.ui.slots?.[i]?.d; if (d) { d.classList.remove('nudge'); void d.offsetWidth; d.classList.add('nudge'); } if (!(Math.abs(G.time - S.no) < .22)) { S.no = G.time; G.snd.play('no', .6); } };
 const shown = G => { const i = S.want ? S.want.i : -1; if (i === S.lit) return; S.lit = i; if (!S.css) { S.css = document.createElement('style'); S.css.textContent = '.slot{transition:translate .09s ease-out}.slot.kept{translate:0 -.28rem;filter:brightness(1.4) saturate(1.15)}'; document.head.append(S.css); } for (let k = 0; k < 4; k++) G.ui.slots?.[k]?.d.classList.toggle('kept', k === i); };
 // ---------- one wrapper round the few methods of the game that all three need ----------
@@ -62,9 +63,11 @@ export function tools(G) { // only when every other file has put its own wrapper
   const skill = G.skill; G.skill = function (i) {
     const a = this.a, id = this.save.kit[i], k = this.SKILL?.[id]; if (a.dead) return; if (!k) return deny(this, i); if (!this.save.know.includes(id) || !this.calling.usable(id)) { S.want = null; return a.hop ? deny(this, i) : skill.call(this, i); }
     const rest = this.cds[id] || 0; if (rest > SOON && !(CHAIN.has(id) && a.hop?.arts)) return deny(this, i); if (rest > 0 || held(this, k)) { S.want = { i, till: this.time + KEPT }; return; }
-    S.want = null; skill.call(this, i); if (this.cds[id] === .3 && k.cd !== .3) deny(this, i); // the skill itself said no and gave the light back
+    S.want = null; if (loose(a)) letGo(this, a); const had = this.save.lt; skill.call(this, i); if (this.cds[id] === .3 && k.cd !== .3) deny(this, i); /* the skill itself said no and gave the light back */ else if (this.cds[id] > .3 && a.act) S.cast = { act: a.act, id, lt: Math.max(0, had - this.save.lt) };
   };
-  G.player = function (dt) { const I = this.inp, a = this.a, i = I.skill, lock = this.ui.talking || this.going || this.cine || !this.playing; if (a.dead) I.skill = null; else if (a.hop && !lock) { if (i !== null && i !== undefined && (a.hop.arts || a.hop.dur) && !TWICE.has(this.save.kit[i])) this.skill(i); if (a.hop.arts) { if (I.roll) S.roll = this.time + .35; if (I.attack && a.act?.M?.mine) a.buf = .28; } } return player.call(this, dt); };
+  // a dodge cuts into any spell. If the spell was not out yet, its light comes back and it is ready again at once
+  const roll = G.roll; G.roll = function (x, y) { const a = this.a, m = a.act, c = S.cast, back = !!(m && c && c.act === m && !isOut(m)), ok = roll.call(this, x, y); if (ok && back) { this.save.lt = Math.min(this.maxLt, this.save.lt + c.lt); this.cds[c.id] = Math.min(this.cds[c.id] || 0, .35); } if (ok) S.cast = null; return ok; };
+  G.player = function (dt) { const I = this.inp, a = this.a, i = I.skill, lock = this.ui.talking || this.going || this.cine || !this.playing; if (a.dead) I.skill = null; else if (a.hop && !lock) { if (i !== null && i !== undefined && (a.hop.arts || a.hop.dur) && !TWICE.has(this.save.kit[i])) this.skill(i); if (a.hop.arts) { if (I.roll) S.roll = this.time + (breaks(a) ? .35 : .65); /* in the air the dodge waits for the ground */ if (I.attack && (a.act?.M?.mine || LED[a.act?.name])) a.buf = .28; } } return player.call(this, dt); };
 }
 // a small harm that comes again and again (fire, a wound, a cord): the foe glows a little and is not white from head to foot each time
 export const mild = (G, f, k, dir, o) => { const was = f.a.flash || 0, go = () => G.hit(f, k * G.mul, dir, 0, 0, { soft: 1, free: 1, ...o }); G.arms?.small ? G.arms.small(.4, go, 1) : go(); f.a.flash = Math.max(was, .20); };
@@ -87,7 +90,7 @@ export const pay = (G, id) => { const k = G.SKILL?.[id], s = G.save; if (!k) ret
 let last = -1;
 export function common(G, dt) { // once a step, whoever calls first
   if (last === G.time) return; last = G.time; if (!G.callingTools) tools(G); if (WARM.length && globalThis.WILDS) warming(); if (!away(G)) flying(G); { const a = G.a; if (S.turn) { if (a.act === S.turn) S.spin = a.pose?.spin || 0; else if (!a.act) still(a, S.spin); else S.turn = null; } } const w = S.want, a = G.a, shut = away(G) || G.cine || G.ui.talking || G.ui.menu;
-  if (S.roll) { if (shut || G.time > S.roll) S.roll = 0; else if (!a.hop) { S.roll = 0; G.roll(G.inp.x, G.inp.y); } }
+  if (S.roll) { if (shut || G.time > S.roll) S.roll = 0; else if (!a.hop || breaks(a)) { const m = a.act, cut = a.hop; if (cut) { m.wind?.end?.(); if (S.turn === m) S.turn = null; a.hop = null; if (a.pose?.spin) still(a); a.act = m; } if (G.roll(G.inp.x, G.inp.y)) S.roll = 0; else if (cut) a.hop = cut; } }
   if (w) { const id = G.save.kit[w.i], k = G.SKILL?.[id], rest = G.cds[id] || 0; if (shut || !k) S.want = null; else if (G.time > w.till || rest > SOON && !a.hop) deny(G, w.i); else if (!(rest > 0) && !held(G, k)) { S.want = null; G.skill(w.i); } }
   shown(G);
 }

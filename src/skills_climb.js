@@ -4,6 +4,7 @@ import { U, LIGHT, drawn } from './look.js';
 import { MATS } from './load.js';
 import { forge, SOFT, STREAK, RING, STAR, PUFF, EMBER } from './fx.js';
 import { riverD } from './world.js';
+import { LED, loose, letGo } from './agile.js';
 // Ara's four skills of the climb (Lantern Hook, Flare Step, Hoarfrost, Watchfire) and her ways of getting about.
 // game.js calls CAST[id](G) once the cost is paid (false gives the light back) and tick(G, dt) every step, between the hero and the foes.
 // The drawing kit lives in G.arts. While a skill leads her, a.hop is set, so game.js leaves her alone and steer() below moves her.
@@ -576,8 +577,9 @@ function wardTick(G, S, dt) {
 // ---------- one step ----------
 export const ARTS = { arts: 1 };
 function steer(G, dt) { // a skill leads her until it lets go; then a step or a blow may cut the rest short
-  const a = G.a, m = a.act, held = a.hop?.arts; if (held) a.hop = null; if (a.dead || !m?.drive) return; const lock = G.ui.talking || G.going || G.cine || !G.playing, ix = lock ? 0 : G.inp.x, iy = lock ? 0 : G.inp.y; if (!held && m.t > dt * 1.5 && m.led) { if (Math.hypot(ix, iy) > .1 || a.buf > 0) a.act = null; return; }
-  m.led = 1; if (a.inv <= .0501) a.inv = 0; const x = a.pos.x, y = a.pos.y, own = m.drive(dt, m.t / m.dur, ix, iy), n = a.act; if (!own && !a.hop) G.shift(a, dt); a.root.position.set(a.pos.x, a.pos.y, a.pos.z + a.air); a.mat.uniforms.uFeet.value.copy(a.root.position); if (n?.drive && !a.hop && !(n.free && n.t > n.free)) a.hop = ARTS;
+  const a = G.a, m = a.act, held = a.hop?.arts, done = held && loose(a); if (held) a.hop = null; if (a.dead || !m?.drive) return; const lock = G.ui.talking || G.going || G.cine || !G.playing, ix = lock ? 0 : G.inp.x, iy = lock ? 0 : G.inp.y; if (!held && m.t > dt * 1.5 && m.led) { if (Math.hypot(ix, iy) > .1 || a.buf > 0) a.act = null; return; }
+  if (done && (Math.hypot(ix, iy) > .1 || a.buf > 0)) { letGo(G, a); return; } /* the spell is out and she wants to go on */
+  m.led = 1; if (a.inv <= .0501) a.inv = 0; const x = a.pos.x, y = a.pos.y, own = m.drive(dt, m.t / m.dur, ix, iy), n = a.act; if (!a.hop && n === m && LED[m.name]?.k) { if (own) a.want.set(0, 0, 0); G.glide(m, m.t / m.dur, dt, ix, iy); G.shift(a, dt); } else if (!own && !a.hop) G.shift(a, dt); a.root.position.set(a.pos.x, a.pos.y, a.pos.z + a.air); a.mat.uniforms.uFeet.value.copy(a.root.position); if (n?.drive && !a.hop && !(n.free && n.t > n.free)) a.hop = ARTS;
 }
 // whatever a skill changed on her own figure goes back when the move is over or was cut short
 function settle(G, S, dt) {

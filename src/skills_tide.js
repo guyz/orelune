@@ -8,7 +8,7 @@ import { brighten, brush, warm, warming } from './calling_kit.js';
 // There it opens to both sides, comes back as a breaking wave with everything in it, and claps together in front of the hero.
 // The ground stays wet: a heavy blow on one foe runs through the water to the others, and frost turns the whole puddle to ice.
 // Everything runs by its own clock in tick(), so a hero who is struck or rolls away leaves a wave that still comes to its end.
-const LONG = 7.2, NEAR = 1.75, GO = .36, FLY = .24, OPEN = .10, PULL = .50, TEAL = [.42, .86, .90], FOAM = [.86, 1, 1];
+const LONG = 7.2, NEAR = 1.75, GO = .28, FLY = .24, OPEN = .10, PULL = .50, TEAL = [.42, .86, .90], FOAM = [.86, 1, 1];
 export const SKILLS = [{ id: 'tidehook', name: 'Tide Hook', cost: 15, cd: 7, found: 'Lies in a cave on the Lamp Coast', text: 'You throw a hook of sea water over your foes. It comes back as a wave, drags them together and leaves wet ground. There a heavy blow or frost on one foe reaches all the others.' }];
 // ---------- what the body does ----------
 const REST = { g: [-.36, -.19, 1.04], ax: [-.02, .02, 1] };
@@ -93,7 +93,7 @@ export const TIDE = {
     const lv = tier(G), dx = Math.sin(dir), dy = -Math.cos(dir), W = lv >= 1 ? 2.55 : 2.1; let far = 0; for (const q of G.foes) { if (!reachable(G, q)) continue; const x = q.a.pos.x - a.pos.x, y = q.a.pos.y - a.pos.y, l = x * dx + y * dy, c = Math.abs(-x * dy + y * dx); if (l > 0 && l < LONG - .3 && c < W + .3) far = Math.max(far, l); }
     let L = clamp((far || 4.6) + 1.15, 3.6, LONG); const eye = V(a.pos.x, a.pos.y, a.pos.z + .9), t = reachTo(G, eye, V(a.pos.x + dx * L, a.pos.y + dy * L, a.pos.z + .9)); if (t < 1) L = Math.max(2.4, L * t - .5);
     const R = Z.run = { t: 0, k: 'wind', lv, dir, dx, dy, W, L, x: a.pos.x, y: a.pos.y, z: a.pos.z, tip: S.tip(), side: Math.random() < .5 ? 1 : -1, got: [], hit: new Set(), seen: new Set(), w: 0, spin: 0 }; R.ex = R.x + dx * L; R.ey = R.y + dy * L; R.ez = top(G, R.ex, R.ey, R.z + .4); if (Math.abs(R.ez - R.z) > 1.4) R.ez = R.z;
-    a.yawT = dir; const drive = (dt, mt) => { a.want.multiplyScalar(Math.exp(-12 * dt)); G.turn(a, dir, 18, dt); if (R.k === 'pull') a.inv = Math.max(a.inv, .08); if (mt > .97 && R.act === a.act && R.k !== 'fall') a.act.t = Math.min(a.act.t, a.act.dur * .97); }; R.drive = drive; R.act = flow(a, 'tide', { hold: true, drive }); say(G, 'tidegather', 'splash', .7); brighten(G, 'tidehook'); return true;
+    a.yawT = dir; const drive = (dt, mt) => { a.want.multiplyScalar(Math.exp(-12 * dt)); G.turn(a, dir, 18, dt); if (R.k === 'pull') a.inv = Math.max(a.inv, .08); if (mt > .97 && R.act === a.act && R.k !== 'fall') a.act.t = Math.min(a.act.t, a.act.dur * .97); }; R.drive = drive; R.act = flow(a, 'tide', { hold: true, slow: .78, drive }); say(G, 'tidegather', 'splash', .7); brighten(G, 'tidehook'); return true;
   },
 };
 const ropeTo = (R, f) => { const L = Z.rope.L; for (let j = 0; j <= RN; j++) f(j / RN, L[j]); };
