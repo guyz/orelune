@@ -162,7 +162,7 @@ export class UI {
   }
   asked(d, on) { d.sure = on; const s = d.querySelector('small'); s.textContent = on ? 'This replaces your saved journey. Choose it again to start.' : d.say; d.classList.toggle('sure', !!on); }
   // ---------- films ----------
-  film(on) { $('#film').classList.toggle('off', !on); if (on) { this.hud.classList.add('off'); clearTimeout(this.ct); $('#card').classList.add('off'); } else if (this.G?.playing && !this.talking) this.hud.classList.remove('off'); /* a film in the middle of a journey gives everything back */ this.caption(''); this.filmTitle(false); }
+  film(on) { $('#film').classList.toggle('off', !on); if (on) { this.hid8 = 1; this.hud.classList.add('off'); clearTimeout(this.ct); $('#card').classList.add('off'); } else if (this.G?.playing && !this.talking) this.hud.classList.remove('off'); /* a film in the middle of a journey gives everything back */ this.caption(''); this.filmTitle(false); }
   caption(t) { const c = $('#film .cap'); c.classList.toggle('on', !!t); if (t) c.textContent = t; }
   filmTitle(on, text) { // the game's name, or any other words in the same lettering
     const h = $('#name h1'); if (on) { this.named ||= [...h.children]; if (text) { const d = el('words'); write(d, text, text.length > 14 ? 6 : 7.4, { track: .12, fill: ['#fff9e4', '#ffd98c', '#e8923c'], edge: '#1c0d16', edgeW: .03, glow: 'rgba(255,150,60,.55)' }); h.replaceChildren(d); } else if (h.firstChild !== this.named[0]) h.replaceChildren(...this.named); } $('#name').classList.toggle('off', !on);
@@ -448,6 +448,7 @@ export class UI {
   }
   // ---------- every frame ----------
   frame(G, dt) {
+    if (this.hid8 && G.playing && !G.film && !G.waits && !this.talking && this.menu !== 'Credits') { this.hid8 = 0; this.hud.classList.remove('off'); } /* most films say goodbye before the journey goes on, so the controls come back here, one picture later */
     this.booth?.tick(); if (this.menu === 'Weapons' || this.menu === 'Smith' || this.menu === 'Shop') turn($('#menu section'), dt); if (G.playing) this.gained(dt); this.likeness();
     this.G = G; if (!this.opt.G) this.opt.join(G); this.pad(G, dt); const s = G.save; if (!this.rem || (this.rt = (this.rt || 0) - dt) < 0) { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize); this.rt = .5; if (this.menu === 'Settings') this.speed(); if (this.changing && this.menu === 'Calling' && states(G) !== this.wayOn) this.sheet('Calling'); } this.told = Object.keys(s.wilds?.told || 0).length; if (this.turnT > 0) this.turnT -= dt; const rem = this.rem; if (this.typing) { this.typing += dt; const n = Math.min(this.line.length, this.typing * 52 | 0); if (n !== this.tn) { this.tn = n; $('#dlg .text').textContent = this.line.slice(0, n); if (n % 3 === 0) this.snd.play('talk', this.who === 'ara' ? 1.25 : PEOPLE[this.who]?.voice || 1); } if (n >= this.line.length) { this.typing = 0; this.typed(); } }
     if (G.playing) {
