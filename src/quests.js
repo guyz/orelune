@@ -2,6 +2,7 @@ import { NAMES, talk } from './story.js';
 import { fault, safe } from './safe.js';
 import { Kit, hyp, loadTales } from './quests_kit.js';
 import { lock } from './quests_stage.js';
+import { mainOf, rewards, tell } from './ui_quest.js';
 // Side stories: people with a wish, told in a few steps. The stories themselves stand in quests_*.js; here is what carries them:
 // who offers what, which step is on, the marks on the map, what is saved, and what stays in the world afterwards.
 const FILES = ['land', 'climb', 'wilds', 'court'];
@@ -18,13 +19,13 @@ export class Tale {
   get zone() { return this.G.W.zone; }
   get p() { return this.G.a.pos; }
   far(x, y) { return hyp(this.p.x - x, this.p.y - y); }
-  start(step) { const G = this.G; this.Q.data[this.id] = { step: step || this.order[0], at: Math.round(G.save.time || 0) }; this.Q.data.on = this.id; G.snd.play('quest'); G.ui.title(this.D.name, this.D.label || 'A side story'); this.turn(); }
+  start(step) { const G = this.G; this.Q.data[this.id] = { step: step || this.order[0], at: Math.round(G.save.time || 0) }; this.Q.data.on = this.id; G.snd.play('quest'); G.ui.title(this.D.name, `New side quest${this.D.label ? `. ${this.D.label}` : ''}`); this.turn(); }
   go(step, more) { const s = this.Q.data[this.id]; if (!s || s.done || !this.steps[step]) return; Object.assign(s, more); s.step = step; this.Q.data.on = this.id; this.turn(); this.G.snd.play('ui'); }
   keep(more) { const s = this.Q.data[this.id]; if (s) { Object.assign(s, more); this.G.store(); } }
   // the story is over. o: title, coins, xp, path, charm, flask, tea, gear, weapon, glim
   end(o = {}) {
-    const G = this.G, S = G.save, s = this.Q.data[this.id]; if (!s || s.done) return; s.done = 1; delete s.step; if (this.Q.data.on === this.id) this.Q.data.on = this.Q.taken[0]?.id || null; G.snd.play('level'); G.ui.title(o.title || this.D.name, this.D.over || 'Side story complete');
-    if (o.glim) S.glim = (S.glim || 0) + o.glim; s.due = [['xp', o.xp || 80], ...(G.finds && !o.weapon ? [['find', (o.xp || 80) >= 300 ? 3 : 2]] : []), ...['coins', 'flask', 'tea', 'charm', 'path', 'weapon', 'gear'].filter(k => o[k]).map(k => [k, o[k]])]; this.payT = .4; this.turn();
+    const G = this.G, S = G.save, s = this.Q.data[this.id]; if (!s || s.done) return; s.done = 1; delete s.step; if (this.Q.data.on === this.id) this.Q.data.on = this.Q.taken[0]?.id || null; G.snd.play('level'); G.ui.title(o.title || this.D.name, `Side quest finished${this.D.over ? `. ${this.D.over}` : ''}`);
+    if (o.glim) S.glim = (S.glim || 0) + o.glim; s.due = [['xp', o.xp || 80], ...(G.finds && !o.weapon ? [['find', (o.xp || 80) >= 300 ? 3 : 2]] : []), ...['coins', 'flask', 'tea', 'charm', 'path', 'weapon', 'gear'].filter(k => o[k]).map(k => [k, o[k]])]; this.payT = .4; tell(G.ui, { kind: 'side', name: this.D.name, state: 'Finished', pay: rewards(s.due) }); this.turn();
   }
   // the thanks come one after the other. What is still owed stands in the save, so nothing is lost when the game is closed meanwhile
   pay(dt) {
@@ -44,7 +45,7 @@ export class Tale {
     try { const K = this.K; K.tick(dt); if (this.K === K) this.part.tick?.(this, dt, K); } catch (e) { fault('story ' + this.id, e); if (++this.ill > 20) this.sleep(); }
   }
   // ---------- talking ----------
-  say(lines, opts, who) { const G = this.G; G.ui.dialog(lines, opts || null, G, who || G.people[(lines.find(l => l[0] && l[0] !== 'ara') || [])[0]] || null); }
+  say(lines, opts, who) { const G = this.G, st = this.state; if (G.ui.next9 === undefined) G.ui.next9 = st === 'open' ? { kind: 'offer', name: this.D.name } : st === 'taken' ? { kind: 'side', name: this.D.name } : null; try { G.ui.dialog(lines, opts || null, G, who || G.people[(lines.find(l => l[0] && l[0] !== 'ara') || [])[0]] || null); } finally { G.ui.next9 = undefined; } }
   then(lines, f, word = 'Go on.', who) { this.say(lines, [[word, f]], who); }
 }
 // ---------- all of them ----------
@@ -78,9 +79,9 @@ export class Quests {
   }
   // marks for the map, the arrows and the heads of people
   aims(G) {
-    const L = [], z = G.W.zone, on = this.active(); if (G.film) return L; for (const t of this.all) {
+    const L = [], z = G.W.zone, on = this.active(), first = G.aims?.find(a => a.kind === 'main' && !a.tone)?.who; if (G.film) return L; for (const t of this.all) {
       if (t.state === 'taken') { const A = [].concat(safe('story ' + t.id, { f: () => call(t.step.at, t) }, 'f') || []); let here = 0; for (const m of A) if (m && (m.zone || z) === z) { here = 1; if (t === on || A.length === 1) L.push({ kind: 'side', zone: z, who: 'story_' + t.id, sign: '', to: t.D.name, ...m }); } if (!here && t === on && A[0]?.zone) { const m = this.road(z, A[0].zone, A[0].to || t.D.name); if (m) L.push(m); } }
-      else if (t.state === 'open' && !this.put.has(t.id)) { const p = G.people[t.D.who]; if (p && !p.away && (p.info.zone || 'land') === z) L.push({ kind: 'offer', zone: z, x: p.pos.x, y: p.pos.y, ...(G.W.place ? { z: p.pos.z } : {}), who: t.D.who, sign: '!', to: p.info.short, why: t.D.why }); else if (t.D.spot && t.D.zone === z) L.push({ kind: 'offer', zone: z, who: 'story_' + t.id, sign: '!', ...call(t.D.spot, t) }); }
+      else if (t.state === 'open' && !this.put.has(t.id) && !(t.D.who && t.D.who === first) /* whoever the main story waits for offers nothing else until that is said */) { const p = G.people[t.D.who]; if (p && !p.away && (p.info.zone || 'land') === z) L.push({ kind: 'offer', zone: z, x: p.pos.x, y: p.pos.y, ...(G.W.place ? { z: p.pos.z } : {}), who: t.D.who, sign: '!', to: p.info.short, why: t.D.why }); else if (t.D.spot && t.D.zone === z) L.push({ kind: 'offer', zone: z, who: 'story_' + t.id, sign: '!', ...call(t.D.spot, t) }); }
     } return L;
   }
   road(z, to, name) { const j = next(z, to), g = GATES[z]?.[j], P = this.G.W.place; if (!g) return null; if (typeof g === 'string') { const q = g === 'door' && z === 'well' ? P?.exit && { x: P.exit.x, y: P.exit.y - 1 } : P?.[g]; return q ? { kind: 'side', zone: z, x: q.x + P.ox, y: q.y, z: P.f.z(q.x + P.ox, q.y), to: name, who: 'story_road', sign: '' } : null; } return { kind: 'side', zone: z, x: g[0], y: g[1], ...(P ? { z: P.f.z(g[0], g[1]) } : {}), to: g[2], who: 'story_road', sign: '' }; }
@@ -91,10 +92,10 @@ export class Quests {
     const who = b?.look?.who; if (who && !b.told) { const M = this.matters(who); if (M.length) { const plain = b.fn; b.told = 1; b.fn = () => this.speak(who, plain, M); } } return b;
   }
   matters(who) { const L = []; for (const t of this.all) { const st = t.state, f = st === 'taken' ? t.step.talk?.[who] : st === 'done' && !t.s.told ? t.D.after?.talk?.[who] : null; if (f) L.push({ t, id: t.id + (t.s.step || st), name: t.D.word || t.D.name, late: st === 'done', fn: () => f(t) }); else if (st === 'open' && t.D.who === who && !this.put.has(t.id)) L.push({ t, id: t.id, name: t.D.word || t.D.name, offer: 1, fn: () => this.offer(t) }); } const S = this.G.save, told = S.quests.told || []; for (const [id, w, name, when, lines, end] of ASIDES) if (w === who && !told.includes(id) && when(S)) L.push({ t: { keep: () => (S.quests.told ||= []).push(id) }, id, name, late: 1, fn: () => this.G.ui.dialog(lines, end ? [[end, () => {}]] : null, this.G, this.G.people[who]) }); return L; }
-  offer(t) { this.put.add(t.id); t.D.offer(t, () => { this.put.delete(t.id); t.start(); }); }
+  offer(t) { this.put.add(t.id); const yes = () => { this.put.delete(t.id); t.start(); }; yes.note9 = 'Takes this side quest'; const U = this.G.ui; U.next9 = { kind: 'offer', name: t.D.name }; try { t.D.offer(t, yes); } finally { U.next9 = undefined; } }
   speak(who, plain, M, own) { // the great quest first; when there are several things to talk about she chooses
     const G = this.G, main = G.aims.find(a => a.kind === 'main')?.who === who, L = M.filter(q => !q.late || !this.heard.has(q.id)), q = L[0]; if (!q) { for (const m of M) this.heard.delete(m.id); this.put.forEach(id => { if (this.by[id]?.D.who === who) this.put.delete(id); }); return plain(); }
-    const run = q => { this.heard.add(q.id); if (q.late) q.t.keep({ told: 1 }); q.fn(); }; if (!main && L.length === 1 && !this.heard.has(q.id)) return run(q); G.ui.dialog([['', `${G.people[who]?.info.short || 'They'} looks up.`]], [...(main ? [['About the great matter.', plain]] : []), ...L.map(q => [q.offer && L.filter(o => o.offer).length < 2 ? 'What is troubling you?' : `About ${q.name.replace(/^The /, 'the ')}.`, () => run(q)]), ...(main ? own ? [['Something else.', own]] : [] : [['Something else.', plain]])], G, G.people[who]);
+    const run = q => { this.heard.add(q.id); if (q.late) q.t.keep({ told: 1 }); q.fn(); }; if (main && !own && L.every(m => m.offer)) return plain(); if (!main && L.length === 1 && !this.heard.has(q.id)) return run(q); G.ui.dialog([['', `${G.people[who]?.info.short || 'They'} looks up.`]], [...(main ? [[mainOf(G).name, plain, null, 'Main story']] : []), ...L.map(q => [q.offer && L.filter(o => o.offer).length < 2 ? 'What is troubling you?' : q.name, () => run(q), null, q.offer ? 'New side quest' : q.late ? '' : 'Side quest']), ...(main ? own ? [['Something else.', own]] : [] : [['Something else.', plain]])], G, G.people[who]);
   }
   clear() { for (const t of this.all) t.sleep(); this.visit = -1; }
   tick(dt) {

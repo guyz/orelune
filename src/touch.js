@@ -7,6 +7,7 @@ import { SIGN } from './teach.js';
 import { route } from './story.js';
 import { same } from './game.js';
 import { RING } from './fx.js';
+import { line } from './ui_quest.js';
 const $ = q => document.querySelector(q), KNOWN = 'saebyeok-thumb', hyp = Math.hypot, { abs, max } = Math, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const el = (c, h = '') => { const d = document.createElement('div'); d.className = c; d.innerHTML = h; return d; };
 const press = code => { for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); }; // what a key does, a button does as well
@@ -93,6 +94,6 @@ export class Touch {
     const belt = u.belt?.() || s.arms || []; set('arm', belt.length > 1); if (belt.length > 1) { const id = belt[(belt.indexOf(G.arm) + 1) % belt.length]; if (this.next !== id) { this.next = id; B.arm.querySelector('svg').outerHTML = icon(id); } }
     set('use', fin || !!n); const w = fin ? 'Finish' : n ? WORD.find(q => q[0].test(n.label || ''))?.[1] || (n.label || '').split(' ')[0].slice(0, 9) || 'Use' : ''; if (w && this.word !== w) { this.word = w; B.use.lastChild.textContent = w; } B.use.classList.toggle('now', fin);
     const up = !!G.ride?.on; set('ram', !fin && !n && !!s.ram && RIDE[G.W.zone] && !hot && (up || this.far > 2 || G.ride?.st === 'come')); if (this.up !== up) { this.up = up; B.ram.lastChild.textContent = up ? 'Get off' : 'Ride'; }
-    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+/g, '') || ''; if (t !== this.sheet) { this.sheet = t; const seen = (this.seen ||= new Set()).has(t); this.seen.add(t); this.newsT = t && !seen ? 7 : 0; const e = $('.quest1'), p = $('.track .task p')?.textContent.trim() || ''; e.textContent = p; e.classList.toggle('off', !p); document.body.style.setProperty('--quest', p ? e.offsetHeight + 'px' : '0px'); } if (this.newsT > 0) { const h = $('.track').offsetHeight; if (h !== this.tall) document.body.style.setProperty('--sheet', (this.tall = h) + 'px'); } if (this.newsT > 0 && live && !hot) this.newsT -= .12; document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news, and between times one line says what to do
+    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+/g, '') || ''; if (t !== this.sheet) { this.sheet = t; const seen = (this.seen ||= new Set()).has(t); this.seen.add(t); this.newsT = t && !seen ? 7 : 0; const e = $('.quest1'), p = line(); e.innerHTML = p; e.classList.toggle('off', !p); document.body.style.setProperty('--quest', p ? e.offsetHeight + 'px' : '0px'); } if (this.newsT > 0) { const h = $('.track').offsetHeight; if (h !== this.tall) document.body.style.setProperty('--sheet', (this.tall = h) + 'px'); } if (this.newsT > 0 && live && !hot) this.newsT -= .12; document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news, and between times one line says what to do
   }
 }
