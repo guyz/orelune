@@ -7,7 +7,7 @@ import { SIGN } from './teach.js';
 import { route } from './story.js';
 import { same } from './game.js';
 import { RING } from './fx.js';
-import { line } from './ui_quest.js';
+import { line, choose } from './ui_quest.js';
 const $ = q => document.querySelector(q), KNOWN = 'saebyeok-thumb', hyp = Math.hypot, { abs, max } = Math, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const el = (c, h = '') => { const d = document.createElement('div'); d.className = c; d.innerHTML = h; return d; };
 const press = code => { for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); }; // what a key does, a button does as well
@@ -35,10 +35,16 @@ export class Touch {
     if (!this.live()) { this.free(); if (!view) return; if (G.film) { e.preventDefault(); const t = e.changedTouches[0], [x, y] = inside(t.clientX, t.clientY); if (this.over('#film .skip', x, y, 18) && document.body.classList.contains('askskip')) { document.body.classList.remove('askskip'); this.skipT = 0; G.cut(G.film); } else { this.skipT = 3.2; document.body.classList.add('askskip'); } } else if (u.talking && !$('.opts')?.children.length) { e.preventDefault(); u.next(); } else if (G.rites?.show) press('Space'); return; }
     if (e.target.closest?.('.fan .one')) return; e.preventDefault(); for (const t of e.changedTouches) this.down(t.identifier, ...inside(t.clientX, t.clientY));
   }
+  late9(x, y) { // the sheet has just gone while the finger was on its way: the press still counts
+    if (!(performance.now() - this.newsEnd < 750)) return false; const r = $('.track').getBoundingClientRect(); return !!r.width && x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height;
+  }
+  row9(x, y) { // the quest under the finger, on the sheet or in the line: the row that is nearest in height
+    const L = [...document.querySelectorAll(this.over('.track', x, y) || this.late9(x, y) ? '.track .task[data-lead]' : '.quest1 .q9[data-lead]')]; let b = null, m = 1e9; for (const e of L) { const r = e.getBoundingClientRect(), d = Math.max(r.y - y, y - r.y - r.height, 0); if (d < m) { m = d; b = e; } } return b;
+  }
   down(id, x, y) {
     const G = this.G, I = G.inp, n = this.find(x, y), f = { n, k: '', x0: x, y0: y, x, y, t: performance.now(), t0: this.at }; this.f.set(id, f); if (G.magic?.cam) { G.magic.cam.skip(); }
     if (n) { this.halt(); this.b[n]?.classList.add('held'); f.k = 'button'; if (n === 'attack') { I.attack = true; G.holdAttack = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'roll') I.roll = true; else if (n === 'guard') { G.holdGuard = true; G.holdMouse = false; G.mouse.t = -9; } else if (n === 'use') { press('KeyE'); G.holdUse = true; } return; }
-    if (this.over('.map', x, y)) f.tap = 'KeyM'; else if (this.over('.track', x, y) || this.over('.quest1', x, y, 6)) f.tap = 'KeyL'; else if (this.over('.me', x, y)) f.tap = 'Tab'; else if (this.over('.prompt', x, y, 10) || this.over('.finmark', x, y, 10)) f.tap = 'KeyE';
+    if (this.over('.map', x, y)) f.tap = 'KeyM'; else if (this.over('.track', x, y) || this.over('.quest1', x, y, 9) || this.late9(x, y)) { f.tap = 'KeyL'; f.row = this.row9(x, y); } else if (this.over('.me', x, y)) f.tap = 'Tab'; else if (this.over('.prompt', x, y, 10) || this.over('.finmark', x, y, 10)) f.tap = 'KeyE';
     if (!f.tap && x < innerWidth * .42 && ![...this.f.values()].some(q => q.k === 'stick')) { f.k = 'stick'; this.steer(f); } else f.k = 'free';
   }
   move(e) {
@@ -55,7 +61,7 @@ export class Touch {
     const G = this.G, I = G.inp, n = f.n; if (n) this.b[n]?.classList.remove('held'); if (f.k === 'stick') { this.x = this.y = this.run = 0; I.x = I.y = 0; I.sprint = false; if (up && this.live() && this.brief(f)) this.touchAt(f.x, f.y); return; }
     if (n === 'attack') { G.holdAttack = G.holdMouse = false; return; } if (n === 'guard') { G.holdGuard = false; return; } if (n === 'use') { G.holdUse = false; return; } if (!up || !this.live()) return; const slid = this.slid(f);
     if (/^s\d$/.test(n)) { if (slid) this.aim(slid); else G.mouse.t = -9; I.skill = +n[1]; } else if (n === 'great') { if (f.long) return; if (slid) this.aim(slid); else G.mouse.t = -9; G.echo?.cast(); } else if (n === 'flask') I.flask = true; else if (n === 'tea') G.tea(); else if (n === 'arm') G.nextArm(); else if (n === 'ram') press('KeyF'); else if (n === 'menu') press('Tab');
-    else if (f.k === 'free' && !f.pinch && this.brief(f)) { if (f.tap) press(f.tap); else this.touchAt(f.x, f.y); }
+    else if (f.k === 'free' && !f.pinch && this.brief(f)) { if (f.row) choose(this.G.ui, this.G, f.row.dataset.lead, f.row.dataset.id); else if (f.tap) press(f.tap); else this.touchAt(f.x, f.y); }
   }
   brief(f) { return hyp(f.x - f.x0, f.y - f.y0) < 14 && this.at - f.t0 < 350; } // the time comes from the touch itself, so a slow picture does not make a short tap long
   // ---------- a tap on the picture: a foe is struck, a person is spoken to, a thing is used. She walks there by herself. The bare ground does nothing ----------
@@ -94,6 +100,6 @@ export class Touch {
     const belt = u.belt?.() || s.arms || []; set('arm', belt.length > 1); if (belt.length > 1) { const id = belt[(belt.indexOf(G.arm) + 1) % belt.length]; if (this.next !== id) { this.next = id; B.arm.querySelector('svg').outerHTML = icon(id); } }
     set('use', fin || !!n); const w = fin ? 'Finish' : n ? WORD.find(q => q[0].test(n.label || ''))?.[1] || (n.label || '').split(' ')[0].slice(0, 9) || 'Use' : ''; if (w && this.word !== w) { this.word = w; B.use.lastChild.textContent = w; } B.use.classList.toggle('now', fin);
     const up = !!G.ride?.on; set('ram', !fin && !n && !!s.ram && RIDE[G.W.zone] && !hot && (up || this.far > 2 || G.ride?.st === 'come')); if (this.up !== up) { this.up = up; B.ram.lastChild.textContent = up ? 'Get off' : 'Ride'; }
-    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+/g, '') || ''; if (t !== this.sheet) { this.sheet = t; const seen = (this.seen ||= new Set()).has(t); this.seen.add(t); this.newsT = t && !seen ? 7 : 0; const e = $('.quest1'), p = line(); e.innerHTML = p; e.classList.toggle('off', !p); document.body.style.setProperty('--quest', p ? e.offsetHeight + 'px' : '0px'); } if (this.newsT > 0) { const h = $('.track').offsetHeight; if (h !== this.tall) document.body.style.setProperty('--sheet', (this.tall = h) + 'px'); } if (this.newsT > 0 && live && !hot) this.newsT -= .12; document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news, and between times one line says what to do
+    { const t = $('.track .in')?.textContent.replace(/\d+ steps.*?away|\d+|(Tap|Click) to follow/g, '') || '', w8 = [...document.querySelectorAll('.track .task')].findIndex(e => e.classList.contains('led9')); if (w8 !== this.led8) { this.led8 = w8; const e = $('.quest1'); if (t === this.sheet) e.innerHTML = line(); } if (t !== this.sheet) { this.sheet = t; const seen = (this.seen ||= new Set()).has(t); this.seen.add(t); this.newsT = t && !seen ? 7 : 0; const e = $('.quest1'), p = line(); e.innerHTML = p; e.classList.toggle('off', !p); document.body.style.setProperty('--quest', p ? e.offsetHeight + 'px' : '0px'); } if (this.newsT > 0) { const h = $('.track').offsetHeight; if (h !== this.tall) document.body.style.setProperty('--sheet', (this.tall = h) + 'px'); } if (this.newsT > 0 && live && !hot && (this.newsT -= .12) <= 0) this.newsEnd = performance.now(); document.body.classList.toggle('news', this.newsT > 0 && !hot); } // on a phone the sheet with the quests comes when it has news, and between times one line says what to do
   }
 }

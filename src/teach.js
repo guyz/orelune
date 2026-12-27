@@ -29,6 +29,7 @@ const LESSONS = [
   { id: 'walk', act: 'move', text: 'Walk', when: q => q.t > .8, done: q => q.n.way > 2.5, max: 20, first: 1 },
   { id: 'tap', act: 'use', text: 'Tap people to talk with them', when: q => dev === 2 && q.n.way > 2 && q.G.aims?.some(a => a.who && a.zone === q.G.W.zone && Math.hypot(a.x - q.a.pos.x, a.y - q.a.pos.y) < 9), fight: 0, max: 7, first: 1 },
   { id: 'way', ic: 'lit', text: 'The arrow at your feet points to your goal', when: q => q.n.way > 5 && q.G.aims?.some(a => a.kind === 'main'), fight: 0, max: 6.5 },
+  { id: 'lead', ic: 'lit', text: () => dev === 2 ? 'Tap a quest on the left and the arrow follows it' : 'Click a quest on the right and the arrow follows it', when: q => q.n.way > 8 && !document.documentElement.classList.contains('slim') /* there a hint covers the line it speaks of */ && q.G.quests?.mine?.length > 0 && q.G.quests.lead === 'main' && !q.G.well?.quest?.(), done: q => !!q.s.quests?.pin, fight: 0, max: 7.5 },
   { id: 'run', act: 'run', text: () => dev === 2 ? 'Push the stick past its ring to run' : 'Hold it to run', when: q => q.n.walk > 5 && q.far > 24, done: q => q.n.run > .8, fight: 0, max: 9 },
   { id: 'strike', act: 'strike', text: () => dev === 2 ? 'Strike. Keep the finger down to keep striking' : 'Strike. Hold it to keep striking', when: q => q.near < 7, done: q => q.n.hits > 2, max: 14, first: 1 },
   { id: 'roll', act: 'roll', text: 'Roll. A blow cannot hurt you while you roll', when: q => q.n.hits > 1 && (q.threat < 5 || q.n.hurt > 0), done: q => q.n.froll > 0, fight: 1, max: 12, first: 1 },

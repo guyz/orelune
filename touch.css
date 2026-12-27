@@ -121,7 +121,7 @@ html.slim .touch .sets .pick span,html.slim.touch .sets .pick span{padding:.72re
 html.small .touch .quest1{top:calc(var(--et) + 4.1rem);max-width:18.8rem;--lo:12.3px}html.slim .touch .quest1{max-width:15.6rem}html.slim .touch:has(.learn:not(.off)) .quest1{opacity:0}
 html.small .touch:not(.news) .signs,html.small .touch:not(.news) .toasts{top:calc(var(--et) + 4.7rem + var(--quest,0px))}html.tab .touch .signs{top:calc(var(--et) + 7.6rem + var(--quest,0px))}
 .touch .quest1 .q9{display:block;padding-left:.95em;position:relative}.touch .quest1 .q9::before{content:'';position:absolute;left:0;top:.42em;width:.52em;height:.52em;border-radius:50%;background:#f08a35;box-shadow:0 0 0 .1em rgba(26,12,20,.6)}
-.touch .quest1 .q9.side{margin-top:.25em;opacity:.86}.touch .quest1 .q9.side::before{background:#37b3b0}
+.touch .quest1 .q9+.q9{margin-top:.45em}.touch .quest1 .q9.side::before{background:#37b3b0}.touch .quest1:has(.led9) .q9:not(.led9){opacity:.66}.touch .quest1 .q9.led9::before{width:.66em;height:.78em;top:.27em;left:-.08em;border-radius:0;box-shadow:none;clip-path:polygon(0 0,100% 50%,0 100%)}
 html.small .touch .qcard9{top:.4rem;max-width:25rem;padding:.55rem .95rem .65rem .7rem}html.small .touch .qcard9 .qm{width:2.2rem;height:2.8rem}html.small .touch .qcard9 h4{font-size:1.25rem;margin-top:.15rem}html.small .touch .qcard9 p{margin-top:.1rem}
 html.small #dlg.has9 .opts{bottom:calc(100% + 1.15rem)}
 html.small .about9{padding:.24rem .7rem .28rem .4rem}
