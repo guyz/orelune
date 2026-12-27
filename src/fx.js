@@ -53,6 +53,12 @@ export class FX {
   }
   clear() { for (const d of [...this.decals]) if (d.life < Infinity) this.drop(d); this.p.length = this.lit.length = 0; }
 }
+// corners that are the same in every respect become one, so that the card has a quarter of the points to work on and to remember
+export function weld(g) {
+  if (g.index) return g; const A = g.attributes, n = A.position.count, p = A.position.array, m = A.normal.array, c = new Uint32Array(A.col.array.buffer, A.col.array.byteOffset, n), t = new Uint32Array(A.meta.array.buffer, A.meta.array.byteOffset, n), W = new Int32Array(n * 6), I = new Uint32Array(n), keep = []; for (let i = 0; i < n * 3; i++) { const k = (i / 3 | 0) * 6 + i % 3; W[k] = Math.round(p[i] * 2e4); W[k + 3] = Math.round(m[i] * 60); }
+  let size = 1024; while (size < n * 2) size *= 2; const slot = new Int32Array(size).fill(-1); for (let i = 0; i < n; i++) { const a = i * 6; let h = Math.imul(W[a], 73856093) ^ Math.imul(W[a + 1], 19349663) ^ Math.imul(W[a + 2], 83492791) ^ Math.imul(W[a + 3] + W[a + 4] * 131 + W[a + 5] * 17161, 2654435) ^ c[i] ^ Math.imul(t[i], 31); h = (h ^ h >>> 15) & size - 1; for (;;) { const r = slot[h]; if (r < 0) { slot[h] = keep.length; I[i] = keep.length; keep.push(i); break; } const b = keep[r] * 6, o = keep[r]; if (W[b] === W[a] && W[b + 1] === W[a + 1] && W[b + 2] === W[a + 2] && W[b + 3] === W[a + 3] && W[b + 4] === W[a + 4] && W[b + 5] === W[a + 5] && c[o] === c[i] && t[o] === t[i]) { I[i] = r; break; } h = h + 1 & size - 1; } }
+  for (const k in A) { const a = A[k]; if (a.isInstancedBufferAttribute) continue; const s = a.itemSize, o = new a.array.constructor(keep.length * s); for (let i = 0; i < keep.length; i++) for (let j = 0; j < s; j++) o[i * s + j] = a.array[keep[i] * s + j]; g.setAttribute(k, new T.BufferAttribute(o, s, a.normalized)); } g.setIndex(new T.BufferAttribute(keep.length > 65535 ? I : Uint16Array.from(I), 1)); return g;
+}
 // builds small extra models in the same drawn material as everything else
 export const forge = list => whole(forging(list));
 export function* forging(list) { // the same with pauses, for load.js slices

@@ -47,9 +47,17 @@ export const sides = ix => { const n = ix?.near || ix; return n ? [n, ...n.far |
 const lists = g => [...Object.values(g.attributes), ...sides(g.index)], at = new T.Vector3(), eye = new T.Vector3();
 // Takes the shortest list whose error is no larger than a dot of the picture. A wide view of the mountains goes from 8 million triangles to 2, and the card needs room for every one of them
 export function coarser(m) {
-  const g = m.geometry, L = sides(g.index); if (L.length < 2) return; let k = 0;
-  m.onBeforeRender = (r, s, cam) => { let j = 0; if (cam.isPerspectiveCamera && !SHELF.fine) { const b = m.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius, dot = 2 * d / (cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height || r.domElement.height)) * (SHELF.film?.() ? 1.7 + 1.5 * Math.min(1, Math.max(0, (d - 6) / 18)) : 1); /* films blur what is far away */ for (let i = 1; i < L.length; i++) if (L[i].err < dot * (i <= k ? 1.15 : 1.05)) j = i; while (j && L[j].gone) j--; /* its file is still on the way */ } if (j !== k) { k = j; g.index = L[j]; } };
+  const g = m.geometry, L = sides(g.index), few = m.isInstancedMesh && m.count <= 8, leaf = /^(pink|gold|green|pine|birch|willow)/.test(m.name) ? 1.8 : 1; if (L.length < 2) return; let k = 0;
+  // how far away the nearest one is. The sphere round a whole patch of trees starts metres before the first of them
+  const near = b => { let d = 1e9; if (!few) return at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye) - b.radius; const A = m.instanceMatrix.array, R = g.boundingSphere?.radius || 0; for (let i = 0; i < m.count; i++) { const o = i * 16; d = Math.min(d, at.set(A[o + 12], A[o + 13], A[o + 14]).applyMatrix4(m.matrixWorld).distanceTo(eye) - R * Math.hypot(A[o], A[o + 1], A[o + 2])); } return Math.max(0, d); };
+  m.onBeforeRender = (r, s, cam) => { let j = 0; if (cam.layers.mask === 2 && !SHELF.fine) { /* the camera of the sun: a shadow does not show three centimetres */ while (j + 1 < L.length && L[j + 1].err < .04) j++; while (j && L[j].gone) j--; } else if (cam.isPerspectiveCamera && !SHELF.fine) { const b = m.boundingSphere || g.boundingSphere, d = near(b, eye.setFromMatrixPosition(cam.matrixWorld)), dot = leaf * 2 * d / (cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height || r.domElement.height)) * (SHELF.film?.() ? 1.7 + 3.3 * Math.min(1, Math.max(0, (d - 6) / 18)) : 1); /* films blur what is far away */ for (let i = 1; i < L.length; i++) if (L[i].err < dot * (i <= k ? 1.15 : 1.05)) j = i; while (j && L[j].gone) j--; /* its file is still on the way */ } k = j; if (g.index !== L[j]) g.index = L[j]; };
   g.dispose = () => { const A = g.attributes, o = L.filter(l => l !== g.index); o.forEach((l, i) => { A['side' + i] = l; }); try { T.BufferGeometry.prototype.dispose.call(g); } finally { o.forEach((_, i) => { delete A['side' + i]; }); } };
+}
+// People and creatures: in the usual view of a phone a dot is a centimetre, and then the shorter lists look the same (18 instead of 65 thousand triangles). The full one is back right after the drawing, so portraits, menus and close views never get a short one by mistake
+export function slim(m, scale = 1) {
+  if (!LEAN) return; let was = null;
+  m.onBeforeRender = (r, s, cam) => { const g = m.geometry, F = g.index?.far; if (!F || SHELF.fine) return; const H = r.getRenderTarget()?.height || r.domElement.height, e = m.matrixWorld.elements, dot = cam.isPerspectiveCamera ? 2 * Math.max(0, at.set(e[12], e[13], e[14]).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - 1) / (cam.projectionMatrix.elements[5] * H) : (cam.top - cam.bottom) / cam.zoom / H; let j = F.length; while (j && (F[j - 1].err * scale > dot || F[j - 1].gone)) j--; if (j) { was = g.index; g.index = F[j - 1]; } };
+  m.onAfterRender = () => { if (was) { m.geometry.index = was; was = null; } };
 }
 // Grass in a wide view on a phone: a third of a million blades far away are only a dark fringe there. The tufts of a patch lie in no order, so the first part of them is an even, thinner patch
 // Small plants and stones stand by the hundred in every patch. In a film on a phone the far ones thin out in the same way (they stand in no order either) and end where the grass does
@@ -58,8 +66,8 @@ export function sparse(m) {
   m.onBeforeRender = function (r, s, cam, g, mt, gr) { was?.call(this, r, s, cam, g, mt, gr); let k = 1; if (cam.isPerspectiveCamera && !SHELF.fine && SHELF.film?.()) { const b = m.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius; k = d < 16 ? 1 : Math.max(0, 1 - (d - 16) / 44); } m.count = Math.round(n * k); };
 }
 export function thinner(m) {
-  const g = m.geometry, n = g.instanceCount; if (!LEAN) return;
-  m.onBeforeRender = (r, s, cam) => { let k = 1; if (cam.isPerspectiveCamera && !SHELF.fine) { const b = g.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius; k = d < 7 ? 1 : Math.max(.16, 1 - .84 * Math.sqrt(Math.min(1, (d - 7) / 38))); } g.instanceCount = Math.ceil(n * k); };
+  const g = m.geometry, n = g.instanceCount, L = sides(g.index); if (!LEAN) return;
+  m.onBeforeRender = (r, s, cam) => { let k = 1, j = 0; if (!cam.isPerspectiveCamera && !SHELF.fine) j = 1; else if (cam.isPerspectiveCamera && !SHELF.fine) { const b = g.boundingSphere, d = at.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius; k = d < 7 ? 1 : Math.max(.16, 1 - .84 * Math.sqrt(Math.min(1, (d - 7) / 38))); { const D = d + b.radius; j = D > 21 ? 2 : +(D > 11); } } g.instanceCount = Math.ceil(n * k); if (L[j] && !L[j].gone && g.index !== L[j]) g.index = L[j]; };
 }
 export function missing(group) { // what a place that was built earlier needs before it can be drawn again
   const S = new Set(); if (LEAN) group?.traverse?.(o => { if (o.geometry) for (const l of lists(o.geometry)) if (l instanceof Leaf && l.make && l.gone && !l.own) { l.want = 1; S.add(l.pack); } }); return S;

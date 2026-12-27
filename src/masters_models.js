@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import { forge } from './fx.js';
+import { forge, weld } from './fx.js';
 // The few things that only the masters and their trials need: the cellar hatch, the falling reed, the glass float, the taper, the small bell, and what stands beside the six people. Each is made once and kept.
 const PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const at = (x, y, z, a = 0, b = 0, c = 0) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(a, b, c)), V(1, 1, 1));
@@ -112,7 +112,7 @@ function capstone() { // the top of a pillar, one unit wide: four worn stones ro
 }
 const MAKE = { m_cap: capstone, m_sill: sill, m_hoist: hoist, m_sheaf: sheaf, m_rail: rail, m_cart: cart, m_frame: frame, m_pole: pole, m_rock1: boulder(0), m_rock2: boulder(1), m_rock3: boulder(2), m_apple: apple, m_post: post, m_arrow: arrow, m_shed: shed, m_leaf: leaf, m_rack: rack, m_hatch: hatch, m_reed: reed, m_float: float, m_taper: taper, m_bell: anklebell, m_plate: plate };
 export function models(G) { // puts them among the pieces of the world, so that everybody who can place a piece can place these. Each is made when it is first asked for
-  const K = G.W.kit; for (const k in MAKE) if (!(k in K)) Object.defineProperty(K, k, { configurable: true, enumerable: false, get() { const g = forge(MAKE[k]()).geo; if (!g.index) { const n = g.attributes.position.count, I = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); for (let i = 0; i < n; i++) I[i] = i; g.setIndex(new T.BufferAttribute(I, 1)); } /* the store of the Well reads the list of triangles */ g.computeBoundingBox(); g.computeBoundingSphere(); const v = { geo: g, info: { name: k } }; Object.defineProperty(K, k, { configurable: true, enumerable: true, writable: true, value: v }); return v; } }); return K;
+  const K = G.W.kit; for (const k in MAKE) if (!(k in K)) Object.defineProperty(K, k, { configurable: true, enumerable: false, get() { const g = weld(forge(MAKE[k]()).geo); if (!g.index) { const n = g.attributes.position.count, I = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); for (let i = 0; i < n; i++) I[i] = i; g.setIndex(new T.BufferAttribute(I, 1)); } /* the store of the Well reads the list of triangles */ g.computeBoundingBox(); g.computeBoundingSphere(); const v = { geo: g, info: { name: k } }; Object.defineProperty(K, k, { configurable: true, enumerable: true, writable: true, value: v }); return v; } }); return K;
 }
 // many of one kind, drawn in one go. set(i, x, y, z, size, tilt, roll, yaw), hide(i), end()
 export class Many {

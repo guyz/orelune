@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import { forging } from './fx.js';
+import { forging, weld } from './fx.js';
 import { slices, whole } from './load.js';
 // The hunts board in the village: two oak posts, old planks, a small shingle roof, notes held by nails, and a lantern on a hook.
 const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), at = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), typeof s === 'number' ? V(s, s, s) : V(...s));
@@ -27,6 +27,6 @@ function* boarding() {
   yield; N.forEach(([x, z, w, h, t, b, c], i) => { const y = -.150 - .007 * (i % 3); A(sheet(w, h, i % 2 ? 1 : -1, i), 'cloth', c, .30 + i * .07, at(x, y, z, 0, t, 0)); if (b) A(beast(b, w * .56), 'xleather', '#4a3440', .9, at(x, y - .012, z + h * .13, 0, t, 0)); else A(new T.TorusGeometry(w * .22, .014, 8, 30).rotateX(PI / 2), 'xleather', '#7a2f2c', .9, at(x, y - .012, z + h * .10)); A(new T.SphereGeometry(.020, 14, 10), 'metal', '#5a5566', .95, at(x + rr(-.02, .02), y - .012, z + h * .5 - .045)); if (i % 3 === 1) A(new T.CylinderGeometry(.045, .052, .018, 22).rotateX(PI), 'xred', '#8f2f2b', .85, at(x + w * .26, y - .055, z - h * .30, .1, 0, 0)); });
   // a lantern on an iron hook at the right post
   yield; { const c = new T.CatmullRomCurve3([V(1.24, -.06, 2.20), V(1.30, -.30, 2.30), V(1.42, -.50, 2.28), V(1.46, -.56, 2.18), V(1.42, -.55, 2.12)]); A(new T.TubeGeometry(c, 26, .017, 10), 'metal', '#3f3a48', .9, at(0, 0, 0)); const g = new T.LatheGeometry([[0, -.02], [.05, 0], [.115, .05], [.13, .14], [.115, .23], [.055, .28], [0, .29]].map(([x, y]) => new T.Vector2(x, y)), 26).rotateX(PI / 2); A(g, 'lantern', '#ffbf6a', .5, at(1.42, -.55, 1.80)); for (const [r, z, h] of [[.10, 1.775, .04], [.085, 2.075, .035]]) A(new T.CylinderGeometry(r * .8, r, h, 24).rotateX(PI / 2), 'metal', '#4a4354', .8, at(1.42, -.55, z)); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, q = new T.CatmullRomCurve3([V(.07, 0, 1.78), V(.128, 0, 1.87), V(.137, 0, 1.94), V(.124, 0, 2.02), V(.06, 0, 2.08)]); A(new T.TubeGeometry(q, 14, .0075, 8), 'metal', '#3f3a48', .9, at(1.42, -.55, 0, 0, 0, a)); } }
-  return (yield* forging(L)).geo;
+  return weld((yield* forging(L)).geo);
 }
 let ready_ = await slices(boarding());

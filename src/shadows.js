@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import { U, SUN } from './look.js';
 import { fault } from './safe.js';
-import { SUNMAP, SUNBITS } from './shelf.js';
+import { SUNMAP, SUNBITS, LEAN } from './shelf.js';
 // The sun's shadow map, cheaper. What stands still is drawn once into a larger map (a "still map") and copied from there into the real one for every picture; only what moves is drawn anew on top.
 // The still map is good as long as she stays inside its margin and nothing in it has moved. While she walks, the next one is drawn a part at a time, so that no single picture has to pay for all of it.
 // Bones: three.js sends the bones of every figure to the card in the middle of the drawing, once for each pass. That breaks a pass into pieces and cost 2 to 4 ms per picture. Here they are worked out and sent once, before anything is drawn.
@@ -58,7 +58,7 @@ export class Shadows {
     this.all.length = this.live.length = 0; for (const m of this.maps) m.seen = 0; this.scan(scene, jump); for (const m of this.maps) if (m.gen && m.seen !== m.n) m.bad = 1;
     if (this.next && (this.next.bad || !this.next.holds(a, b, d, half))) { this.next.none(); this.next = null; }
     if (!this.cur || this.cur.bad || !this.cur.holds(a, b, d, half)) { // everything at once: as dear as every picture used to be
-      let m = this.next; if (!m) { m = this.cur || this.maps[0]; this.begin(m, a, b, d, half); } this.step(m, 1); this.cur = m; this.next = null; T0.full++; this.forced.push(f); while (this.forced[0] < f - 120) this.forced.shift(); if (this.forced.length > 14) { this.off = f + 240; this.forced.length = 0; this.forget(); T0.plain++; return false; }
+      let m = this.next; if (!m) { m = this.cur || this.maps[0]; this.begin(m, a, b, d, half); } this.step(m, 1); this.cur = m; this.next = null; T0.full++; if (LEAN && m.part * PARTS > 2.5e5 && f - (this.heldAt || -99) > 40) { this.heldAt = f; this.heavy = 1; } this.forced.push(f); while (this.forced[0] < f - 120) this.forced.shift(); if (this.forced.length > 14) { this.off = f + 240; this.forced.length = 0; this.forget(); T0.plain++; return false; }
     } else if (this.next) { this.step(this.next); T0.part++; } else {
       const far = Math.max(abs(a - this.cur.a), abs(b - this.cur.b)); let w = 0; if (far <= PAD * .4 && f % 30 === 0) for (const o of this.all) if (o.still.s[this.cur.i] !== this.cur.gen && this.rests(o.still)) w += o.still.w;
       if (far > PAD * .4 || w > 2e4) { const m = this.maps[1 - this.cur.i], q = x => Math.max(-PAD * .55, Math.min(PAD * .55, x * 80)) | 0; this.begin(m, a + q(this.va), b + q(this.vb), d, half); this.next = m; this.step(m); T0.part++; }
