@@ -11,6 +11,7 @@ export class Climb {
   constructor(G) { this.G = G; this.dyn = []; }
   get c() { return this.G.save.climb; } get W() { return this.G.W; }
   // where Ara can travel to from the map
+  lamps() { return [this.R, this.K].filter(Boolean).flatMap(p => p.posts.map(q => q.id)); }
   stops() { const s = this.G.save, P = [this.R, this.K].filter(Boolean); return s.stage < 6 ? [] : [{ id: 'crossing', name: 'Mistwater Crossing', zone: 'land', x: -1, y: -4.2, z: 0, lit: true, region: 'Mistwater Crossing' }, ...P.flatMap(p => p.posts.map(q => ({ id: q.id, name: q.name, zone: p.zone, x: q.x, y: q.y, z: q.z, lit: !!s.posts[q.id], region: p.zone === 'rise' ? 'Hollin Heights' : 'Varrow Keep' })))]; }
   // the chapter's places and people, once their models have arrived
   async ready(kit, models) {
@@ -43,7 +44,7 @@ export class Climb {
   }
   slain(f) { if (this.held?.has(f)) { this.held.delete(f); if (!this.held.size) this.nextWave(); } }
   // ---------- getting between the crossing, the mountain and the keep ----------
-  pass(add) { const G = this.G, s = G.save; add(-31.6, 57.4, 2.6, s.stage >= 8 ? 'Take the mountain road' : 'Look up the mountain road', () => { if (s.stage < 8) { G.ui.dialog([['ara', 'That road goes up to Hollin Heights. Nobody at the crossing has a reason to walk it.']], null, G); return; } G.go('rise', 600.6, -7.0, PI); }); }
+  pass(add) { const G = this.G, s = G.save; add(-31.6, 57.4, 2.6, s.stage >= 8 ? 'Take the mountain road' : 'Look up the mountain road', () => { if (s.stage < 8) { G.ui.dialog([['ara', 'That road goes up to Hollin Heights. Nobody at the crossing has a reason to walk it.']], null, G); return; } if (G.more?.bars(8)) { G.more.parts.den?.black(); return; } G.go('rise', 600.6, -7.0, PI); }); }
   use(add) {
     const G = this.G, s = G.save, c = this.c, a = G.a, P = this.W.place, at = (x, y, z) => Math.abs(a.pos.z - z) < 1.6, A = (x, y, r, l, f, look) => { if (at(x, y, P.z(x, y, a.pos.z))) add(x + P.ox, y, r, l, f, look); };
     for (const [k, p] of Object.entries(G.people)) if (!p.away) add(p.pos.x, p.pos.y, 2.7, k === 'iseul' && s.join ? null : `Talk to ${p.info.short}`, () => talk(G, k), p); for (const q of P.posts) if (Math.abs(q.z - a.pos.z) < 1.5) add(q.x, q.y, 1.7, s.posts[q.id] ? 'Rest at the lantern' : 'Light the way lantern', () => this.rest(q));

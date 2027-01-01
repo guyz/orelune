@@ -1,0 +1,32 @@
+// Where a close camera stands in the night: it has to see the faces of those it looks at. Lamp posts, fire baskets, trees, ropes, house corners and other people can stand in the way,
+// so every place that would do is asked how much of them it really shows, and the best one is taken. If none is good, there is no close view. The first game knows the true shape of every thing (Sight in /src/echo_light.js), only the pieces near the line are asked.
+import { SHAPE } from './horde.js';
+const hyp = Math.hypot, TURN = [0, .55, -.55, 1.1, -1.1, 1.7, -1.7, 2.3, -2.3, 2.9], TRY = [[1, 0], [.82, .1], [1, .8], [.7, .3]];
+export class Eyes {
+  constructor(N) { this.N = N; this.n = 0; this.bad = {}; }
+  // the points of somebody that the picture should show: the face first and twice, then shoulders, chest and hips. s: across the line of sight
+  points(q, sx, sy) {
+    const N = this.N, u = -sy, v = sx, P = [], put = (x, y, z, w) => P.push([x, y, z, w]); if (q.tall) { const x = N.X(q.x), y = N.Y(q.y), z = N.Z(q.x, q.y), r = q.wide || .6; for (const k of [.9, .55]) for (const s of [0, r, -r]) put(x + u * s, y + v * s, z + q.tall * k, 1); return P; }
+    const S = SHAPE[q.kind]; if (S) { let x = q.x, y = q.y, up = 0; const g = q.goal; if (q.kind === 'snuff' && q.takeT > 0 && g && !g.isFire) { const d = hyp(x - g.x, y - g.y) || 1, k = Math.min(1, .42 / d); x = g.x + (x - g.x) * k; y = g.y + (y - g.y) * k; up = Math.max(0, (g.z || 2) - 1.95); } const X = N.X(x), Y = N.Y(y), z = N.Z(q.x, q.y) + up, r = q.r * .6; for (const s of [0, r * .6, -r * .6]) put(X + u * s, Y + v * s, z + S.head, 2); for (const s of [0, r, -r]) put(X + u * s, Y + v * s, z + S.chest, 1); put(X, Y, z + S.chest * .5, 1); return P; }
+    const a = N.at(q), x = a ? a.pos.x : N.X(q.x), y = a ? a.pos.y : N.Y(q.y), z = a ? a.pos.z : N.Z(q.x, q.y), H = 1.75 * (a?.scale || 1.3) * this.high(q); for (const s of [0, .14, -.14]) put(x + u * s, y + v * s, z + H * .92, 2); for (const s of [0, .26, -.26]) put(x + u * s, y + v * s, z + H * .68, 1); put(x, y, z + H * .45, 1); return P;
+  }
+  // how much of their height somebody has now: standing, on a knee, sitting or lying
+  high(q) { return q.st === 'down' ? .42 : q.end9?.pose === 'kneel' || q.st === 'kneel' ? .70 : q.st === 'sit' ? .64 : 1; }
+  // the pieces of the world around the place, each with the ball that holds it
+  near(X, Y, Z) { const I = this.N.G.finish?.sight; if (!I?.block) return null; I.gather(X, Y, Z + 1); if (this.L !== I.L) { this.L = I.L; for (const q of I.L) { if (q.b9) continue; const c = q.g.boundingSphere.center, e = q.inv.elements, M = (this.M ||= q.inv.clone()).copy(q.inv).invert().elements; void e; q.b9 = [M[0] * c.x + M[4] * c.y + M[8] * c.z + M[12], M[1] * c.x + M[5] * c.y + M[9] * c.z + M[13], M[2] * c.x + M[6] * c.y + M[10] * c.z + M[14]]; } } return I; }
+  // how much of these points cannot be seen from the eye. pad: people move while the camera looks, so they are taken a little wider than they are. thing: because of a thing, folk: because of somebody. side: how much the things cover beside them
+  share(I, eye, P, who, pad = 0) {
+    const N = this.N, c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length, a[2] + p[2] / P.length], [0, 0, 0]), dx = c[0] - eye[0], dy = c[1] - eye[1], dz = c[2] - eye[2], l = hyp(dx, dy, dz) || 1, L = [];
+    if (I) for (const q of I.L) { if (q.off) continue; const x = q.b9[0] - eye[0], y = q.b9[1] - eye[1], z = q.b9[2] - eye[2], t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / (l * l))); if (hyp(x - dx * t, y - dy * t, z - dz * t) < q.r + .4 + 1.9 * t) L.push(q); }
+    const B = N.F.all.concat(N.F.foes).filter(o => !who.includes(o)).map(o => { const s = SHAPE[o.kind], a = s ? null : N.at(o); return [a ? a.pos.x : N.X(o.x), a ? a.pos.y : N.Y(o.y), (s ? o.r * .8 : .3) + pad, N.Z(o.x, o.y) + (s ? s.head + .2 : 1.75 * (a?.scale || 1.3) * this.high(o))]; }).filter(o => { const t = ((o[0] - eye[0]) * dx + (o[1] - eye[1]) * dy) / (dx * dx + dy * dy || 1); return t > -.05 && t < 1.05; });
+    const thing = p => { const m = hyp(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) || 1, k = Math.max(.5, 1 - .28 / m), b = [eye[0] + (p[0] - eye[0]) * k, eye[1] + (p[1] - eye[1]) * k, eye[2] + (p[2] - eye[2]) * k]; for (const q of L) if (I.hit(q, eye, b)) return true; return !!(I && I.B.length && I.wall(eye, [p])); };
+    const body = p => { const ax = p[0] - eye[0], ay = p[1] - eye[1], ll = ax * ax + ay * ay || 1; for (const o of B) { const t = ((o[0] - eye[0]) * ax + (o[1] - eye[1]) * ay) / ll; if (t < .02 || t > .96) continue; if (hyp(eye[0] + ax * t - o[0], eye[1] + ay * t - o[1]) < o[2] && eye[2] + (p[2] - eye[2]) * t < o[3]) return true; } return false; };
+    let w = 0, a = 0, b = 0, f = 0; for (const p of P) { w += p[3]; if (thing(p)) { a += p[3]; if (p[3] > 1) f++; } else if (body(p)) b += p[3]; } let s = 0; const u = -dy / l, v = dx / l; for (const k of [-1.5, -.9, -.5, .5, .9, 1.5]) for (const h of [.1, -.7]) if (thing([c[0] + u * k * l / 5, c[1] + v * k * l / 5, c[2] + h])) s++; return { thing: a / w, folk: b / w, face: f, side: s / 12 };
+  }
+  // the best place for a view of these people. x, y: the middle of the picture. o: as look9 gets it
+  find(x, y, a0, o) {
+    const N = this.N, X = N.X(x), Y = N.Y(y), z = N.Z(x, y), I = this.near(X, Y, z), who = o.who || [], E0 = o.E || 6, wide = o.wide ?? 1.6, k = o.push ?? .86; let best = null;
+    for (const [far, more] of TRY) { const E = E0 * far, up = (o.up ?? 1.1) + more; for (const da of TURN) { if (Math.abs(da) > wide) continue; const e = N.clear(x, y, E, a0 + da, .3, o.half ?? .9); if (!e) continue; const n = N.crowded(x, y, e, E); if (n > (o.crowd ?? 1) + 1) continue; const P = who.length ? who.flatMap(q => this.points(q, e.sx, e.sy)) : [[X, Y, z + (o.at ?? 1.3), 1], [X, Y, z + 2.3, 1]], eye = [X + e.sx * E, Y + e.sy * E, z + up], eye2 = [X + e.sx * E * k, Y + e.sy * E * k, z + up * (o.rise ?? .9)], q = this.share(I, eye, P, who, .2); if (q.thing > .16 || q.face > (who.length > 1 ? 1 : 0) || q.folk > .34 || q.side > .5) continue; const r = this.share(I, eye2, P, who, .2), t = Math.max(q.thing, r.thing); if (t > .16 || r.face > (who.length > 1 ? 1 : 0)) continue; const s = t * 9 + Math.max(q.folk, r.folk) * 5 + Math.max(q.side, r.side) * 7 + n * .6 + Math.abs(da) * .2; if (!best || s < best.s) best = { s, e, E, up }; } if (best) return best; }
+    this.bad[o.name || '?'] = (this.bad[o.name || '?'] || 0) + 1; return null;
+  }
+}

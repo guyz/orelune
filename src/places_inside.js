@@ -185,6 +185,7 @@ export function buildInside(W) {
     put('inMend', -.35, -1.25); box(-.35, -1.35, 2.1, .7); put('inStool', .95, -.45, { c: .24 }); lamp(-1.5, -.9, 2.0, 5, .9); glow(k, -.5, -1.2, 2.2, .13); put('inNetHp', 3.85, -2.55, { r: -.2 }); box(3.95, -2.55, 2.1, 1.4); put('inCoilR', -4.35, -2.95); box(-4.1, -3.0, 1.6, 1.0); put('inSailR', -4.55, -1.05, { r: PI / 2 - .1 }); box(-4.7, -1.05, .9, 1.9); put('inBLamp', -3.7, B, { z: 3.15 }); lamp(-3.7, B - 1.1, 2.3, 5.5, .9); put('inBLamp', 3.7, B, { z: 3.15 }); lamp(3.7, B - 1.1, 2.3, 5.5, .9);
     k.pool(0, .35, 1.0, 1.15, 1.7, [.92, .95, 1], .26, -.4); put('basket1', 5.0, -.75, { c: .42 }); put('barrel', -4.95, 2.9, { c: .42 }); put('inTraps', 2.3, -3.5, { s: .85, r: .3 }); box(2.3, -3.5, .9, .6); put('inKegs', -4.3, 3.3, { s: .6 }); box(-4.3, 3.35, 1.3, .6); put('crateK', 4.95, 2.9, { r: .12, c: .5 }); put('basket2', .55, -3.6, { c: .34 });
   }
+  if (ROOMS.house) ROOMS.house.furnish(shell('house'), day, glow, FIRE);
   P.start = [ROOMS.inn.at[0] + ROOMS.inn.door, ROOMS.inn.at[1] - 3.6]; P.name = (x, y) => ROOMS[roomAt(x + OX, y)]?.name; P.mood = G => { const p = G.a.pos, R = ROOMS[roomAt(p.x, p.y)] || ROOMS.inn, n = R.mood + (G.save.dusk ? 'N' : ''); return MOOD[n] ? n : R.mood; };
   // the picture stays on the room: what fits on the screen does not move, and the dark around it stays outside
   P.near = G => { const R = ROOMS[roomAt(G.a.pos.x, G.a.pos.y)]; if (!R) return 11.4; return clamp(Math.max(R.d * .809 + (R.h + (R.at === ROOMS.inn.at ? 1.0 : 0)) * .588 + 1.5, (R.w + 1.6) / (G.asp || 1.78)), 9.4, 12.2); };
@@ -205,7 +206,7 @@ export class Inside {
   has(z) { return z === 'inside'; }
   install() {
     const G = this.G, me = this, W = G.W, holder = (o, k) => { while (o && !Object.getOwnPropertyDescriptor(o, k)) o = Object.getPrototypeOf(o); return o; }, at = holder(G, 'site'), site = Object.getOwnPropertyDescriptor(at, 'site').get; Object.defineProperty(at, 'site', { configurable: true, get() { return W.zone === 'inside' ? me : site.call(G); } });
-    const ready = G.ready.bind(G); G.ready = z => z === 'inside' ? Promise.resolve(G.loadingIn).then(() => me.build()) : ready(z);
+    const ready = G.ready.bind(G); G.ready = z => z === 'inside' ? Promise.all([G.loadingIn, G.more?.need('house')]).then(() => me.build()) : ready(z);
     const enter = G.enter.bind(G); G.enter = (z, x, y, yaw, quiet) => { const was = W.zone; if (z === 'inside') { me.build(); const id = roomAt(x, y), R = ROOMS[id] || ROOMS.inn, P = me.P; if (!id || !W.free(x, y, .3)) { const d = doorOf(id || 'inn'); x = d.x; y = d.y; } G.zoomT = P.near({ a: { pos: { x, y } }, asp: G.asp }); const L = me.wanted(1); me.host = me.life.greet(id || 'inn', who => me.data.ask[who] === undefined && me.free(who, L, 1)); } else { me.host = {}; if (was === 'inside') G.zoomT = 11.8; } me.sort(); if (z === 'flats') me.front(); enter(z, x, y, yaw, quiet); if (z === 'inside' || was === 'inside') { me.cut(); } };
     const film = G.ui.film?.bind(G.ui); if (film) G.ui.film = on => { if (on && !me.here) me.home(); return film(on); }; // a film finds everybody at their place outside
     const begin = G.begin.bind(G); G.begin = s => { me.home(); return begin(s); }; const where = G.ui.where?.bind(G.ui); if (where) G.ui.where = q => where(q.zone === 'inside' ? me.outside : q); // on the great map she is where the door is

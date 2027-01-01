@@ -1,0 +1,16 @@
+// The band at the left edge: one small round picture for each companion, with their life as a ring round it. Nothing else.
+const CSS = `.den9{position:fixed;z-index:6;left:calc(1rem + env(safe-area-inset-left));top:50%;transform:translateY(-46%);display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);gap:.42rem .38rem;pointer-events:none;transition:opacity .5s;opacity:1}
+.den9.off{opacity:0}.den9 b{--k:1;--c:#e8b45c;position:relative;display:block;width:2.9rem;height:2.9rem;border-radius:50%;background:conic-gradient(var(--c) calc(var(--k)*360deg),rgba(20,16,30,.72) 0);box-shadow:0 0 0 .1rem rgba(18,12,24,.85),0 .15rem .4rem rgba(0,0,0,.45);transition:filter .3s,opacity .3s}
+.den9 b i{position:absolute;inset:.24rem;border-radius:50%;background:#2a2536 center/118%;background-position:50% 30%;box-shadow:0 0 0 .08rem rgba(18,12,24,.9);font:600 1.15rem/2.4rem var(--serif,Georgia,serif);font-style:normal;text-align:center;color:#d8cbb0}
+.den9 b.low{--c:#e2573f}.den9 b.hit{animation:den9hit .32s}.den9 b.down{--c:#5a5568;filter:grayscale(1) brightness(.55)}.den9 b.help{filter:none;--c:#ffd98a}.den9 b.help i{filter:grayscale(1) brightness(.6)}
+@keyframes den9hit{30%{transform:translateX(.22rem) scale(1.08);box-shadow:0 0 0 .16rem #ff6a4c}}
+html.small .den9{top:calc(1.1rem + env(safe-area-inset-top));transform:none;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:auto auto;gap:.3rem;left:calc(13rem + var(--el,0px))}html.small .den9 b{width:2.05rem;height:2.05rem}html.small .den9 b i{inset:.17rem;font-size:.85rem;line-height:1.7rem}`;
+export class Band {
+  constructor(G, show) {
+    this.G = G; this.S = show; const e = this.e = document.createElement('div'); e.className = 'den9 off'; this.css = document.createElement('style'); this.css.textContent = CSS; document.head.append(this.css); this.L = show.men.map(({ m }) => { const b = document.createElement('b'), i = document.createElement('i'); b.append(i); e.append(b); const q = { m, b, i, k: -1, cls: '' }; const P = G.ui.pics?.['p_' + m.id]; if (P) i.style.backgroundImage = `url(${P})`; else { i.textContent = (m.name || '?')[0]; } return q; }); (document.querySelector('#hud') || document.body).append(e); requestAnimationFrame(() => e.classList.remove('off'));
+    // faces that are not there yet come one after the other
+    (async () => { for (const q of this.L) { if (this.gone) return; if (q.i.style.backgroundImage) continue; try { const u = await G.folks.portrait?.(q.m.id); if (u && !this.gone) { q.i.style.backgroundImage = `url(${u})`; q.i.textContent = ''; } } catch { /* the letter stays */ } } })();
+  }
+  tick(dt) { if ((this.t = (this.t || 0) - dt) > 0) return; this.t = .1; for (const q of this.L) { const m = q.m, k = m.down ? (m.up9 ? Math.min(1, m.up9 / 2.4) : 0) : Math.max(0, m.hp / m.max), c = m.down ? m.up9 > .1 ? 'down help' : 'down' : k < .34 ? 'low' : ''; if (Math.abs(k - q.k) > .004) { if (k < q.k - .02 && !m.down) { q.b.classList.remove('hit'); void q.b.offsetWidth; q.b.classList.add('hit'); } q.k = k; q.b.style.setProperty('--k', k.toFixed(3)); } if (c !== q.cls) { q.cls = c; q.b.className = c; } } this.e.classList.toggle('off', !!(this.S.dead > 5 || this.G.magic?.cam)); }
+  free() { this.gone = 1; this.e.remove(); this.css.remove(); }
+}

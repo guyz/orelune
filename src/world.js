@@ -1,3 +1,4 @@
+import { zoneMore } from './more/zones.js';
 import COVER from './cover.js';
 import * as T from '../vendor/three.module.js';
 import { lite, pack, BAR, slices, whole } from './load.js';
@@ -35,7 +36,7 @@ export class World {
     if (kit.gate2) kit = { ...kit, gate: kit.gate2 }; if (EY) kit = { ...kit, ...EY }; if (EX) kit = { ...kit, ...EX, hall: kit.hall, gate: kit.gate, lantern: kit.lantern, hallB: EX.hall, gateB: EX.gate, lampB: EX.lantern }; this.kit = kit; this.land = new T.Group(); this.deep = new T.Group(); this.deep.visible = false; this.items = { land: [], deep: [] }; this.col = new Map(); this.lamps = { land: [], deep: [] }; this.mats = { plain: drawn(), sway: drawn({ sway: 1 }), over: drawn({ over: 1 }) }; this.places = {}; this.gates = {}; this.dyn = {}; this.grass = new Map(); this.zone = 'land'; this.buildings = []; this.spots = {}; this.layLand(); this.layDeep(); this.commit('land'); this.commit('deep');
     this.ways = new Ways(this, { land: [-70, -52, 74, 60], deep: [DX - 27, -21, DX + 27, 47] }); for (const z of ['deep', 'land']) { this.zone = z; this.ways.dark(z); }
   }
-  zoneAt(x) { if (x > 3450) return x > 4050 ? 'light' : x > 3750 ? 'coast' : 'inside'; if (x > 2250) return x > 3150 ? 'well' : x > 2850 ? 'palace' : x > 2550 ? 'umbrel' : 'night'; if (x > 1050) return x > 1950 ? 'furnace' : x > 1650 ? 'flats' : x > 1350 ? 'choir' : 'fen'; return x > 750 ? 'keep' : x > 450 ? 'rise' : x > 200 ? 'deep' : 'land'; }
+  zoneAt(x) { if (x > 4400) return zoneMore(x) || 'light'; if (x > 3450) return x > 4050 ? 'light' : x > 3750 ? 'coast' : 'inside'; if (x > 2250) return x > 3150 ? 'well' : x > 2850 ? 'palace' : x > 2550 ? 'umbrel' : 'night'; if (x > 1050) return x > 1950 ? 'furnace' : x > 1650 ? 'flats' : x > 1350 ? 'choir' : 'fen'; return x > 750 ? 'keep' : x > 450 ? 'rise' : x > 200 ? 'deep' : 'land'; }
   get place() { return this.places[this.zone] || null; }
   put(n, x, y, o = {}, z = 'land') { this.items[z].push({ n, x, y, z: o.z ?? height(x, y), s: o.s ?? 1, sz: o.sz ?? o.s ?? 1, sx: o.sx ?? o.s ?? 1, r: o.r ?? 0, t: o.t || (/bamboo/.test(n) ? [1.16, 1.26, 1.02] : '#ffffff'), a: o.a ?? 1, tilt: o.tilt || 0, as: o.as }); const i = this.items[z].at(-1); if (o.c) i.col = this.block(x, y, o.c); if (o.b) i.col = this.box(x, y, ...o.b); return i; }
   wipe(x0, y0, x1, y1, re = /^(pink|green|gold|pine|bush|rock|flower|shroom|lily|reeds)/) { this.items.land = this.items.land.filter(i => { if (i.x < x0 || i.x > x1 || i.y < y0 || i.y > y1 || !re.test(i.n)) return true; if (i.col) i.col.on = 0; return false; }); }

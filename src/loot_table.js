@@ -6,7 +6,7 @@ export const SLOTS5 = ['head', 'cloak', 'coat', 'gloves', 'boots'], SLOTNAME = {
 export const RARE = [
   { name: 'Plain', c: '#b9b0a2', k: 1 }, { name: 'Fine', c: '#5f9fe0', k: 1.12 }, { name: 'Rare', c: '#e0a63a', k: 1.26 }, { name: 'Storied', c: '#e2603f', k: 1.42 }, { name: 'Unique', c: '#3fcdb4', k: 1.28 /* its strength lies in what it does, a storied piece has the better numbers */ },
 ];
-export const TOP = 24, BAG = 36, TEMPER = .07; // the highest level of a find, what the bag holds, what one step at the smith adds to the attack of a weapon
+export let BAG = 36; export const roomy = n => { BAG = 36 + n; }; /* a goat carries more (more/animals) */ export const TOP = 24, TEMPER = .07; // the highest level of a find, what the bag holds, what one step at the smith adds to the attack of a weapon
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- the sets. lv: from which level on it is found; at: where it is found most often; parts: slot: [model, name] ----------

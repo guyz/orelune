@@ -1,6 +1,6 @@
 import { Kit, MARK, PI, clamp, damp, headOf, hyp, lerp, move, pick, print, puff, rr, say, sparks, ss, tone, wrap, yawTo, EMBER, PETAL, PUFF, STREAK } from './quests_kit.js';
 import { fade, hide, night, seat, tune } from './quests_stage.js';
-import { NAMES } from './story.js';
+import { NAMES, PEOPLE } from './story.js';
 // Side stories that begin at Mistwater Crossing: the knock at Lorrin's door, Pella's letter, and the field that Dobb dreams of.
 NAMES.scare = 'The scarecrow';
 const SILVER = [.66, .78, .98], WARMP = [.98, .80, .52];
@@ -37,7 +37,7 @@ const knock = {
         add(-7.6, 9.8, 1.7, 'Look at the fox', () => q.say([['', 'A fox sits in front of the henhouse. When the light reaches it, it looks at the sky, like somebody who is waiting for a friend.']])); add(12.6, 17.4, 1.9, 'Look at the table', () => q.say([['', 'The boots stop at a table of the inn, where somebody has written "one" on it with a wet finger, eleven times. From here they go home, less straight.']])); add(4.25, -.6, 1.9, 'Look at the captain', () => q.say([['', 'Captain Kestrin is on watch, upright, with both eyes open, and fast asleep.']]), { pull: -.4 }); add(8.2, -19.2, 1.6, 'Look at the prints', () => q.say([['', 'The fox stopped here, thought about Dobb\'s goat, and thought better of it.']]));
         if (hyp(q.p.x - DOOR[0], q.p.y - DOOR[1]) < 3 && K.t > 40) add(DOOR[0], DOOR[1], 1.6, 'Wait for the morning', () => fade(q.G, () => q.go('wait'), 'Morning'));
       } },
-    { id: 'tell', text: 'Tell Lorrin who knocks at the door.', done: 'You told Lorrin.', at: q => ({ zone: 'land', x: -3.5, y: -1.5, to: 'Lorrin', who: 'sorin', sign: '?' }),
+    { id: 'tell', text: 'Tell Lorrin who knocks at the door.', done: 'You told Lorrin.', at: () => ({ zone: 'land', x: PEOPLE.sorin.x, y: PEOPLE.sorin.y, to: 'Lorrin', who: 'sorin', sign: '?' }),
       talk: { sorin: q => q.say([['sorin', 'I heard it! Three times! I nearly forgot to snore. Well? Who is it?']], [['It is Omrec.', () => told(q, 'truth')], ['It was a fox.', () => told(q, 'fox')]]), muryeong: q => q.say([['muryeong', 'I slept very well. I expect we all did.']]) } }],
   end: q => q.s.choice === 'truth' ? 'Lorrin leaves the door open now. There are two stools at the river.' : 'There is a bowl of milk at Lorrin\'s door. Something drinks it.',
   after: {
@@ -69,7 +69,7 @@ const letter = {
       },
       use(q, add, K) { if (K.open) add(K.open.position.x, K.open.position.y, 1.8, 'Take the letter', () => q.say([['', 'The seal has broken. The letter lies in the grass, unfolded, with its face up. You would only have to look down.']], [['Look at the sky and fold it.', () => got(q, 0)], ['Read it.', () => q.then([['', 'You look. There is nothing on it. No word, no line. You turn it over, and there is nothing on the back either.'], ['', 'It has been folded with great care.']], () => got(q, 1), 'Fold it again.')]])); } },
     { id: 'give', text: 'Give the letter to Old Hesk.', done: 'Hesk got his letter.', at: () => ({ zone: 'rise', x: 587, y: 12.6, to: 'Old Hesk', sign: '?', who: 'hesk' }), talk: { hesk: q => handed(q) } },
-    { id: 'back', text: 'Take Hesk\'s answer down to Pella. Do not open it.', done: 'You carried the answer down.', at: () => ({ zone: 'land', x: 6.15, y: -1.35, to: 'Pella', sign: '?', who: 'dalha' }), talk: { hesk: q => q.say([['hesk', 'You are still here. So is the letter. One of you should be going down.']]), dalha: q => answer(q) } }],
+    { id: 'back', text: 'Take Hesk\'s answer down to Pella. Do not open it.', done: 'You carried the answer down.', at: () => ({ zone: 'land', x: PEOPLE.dalha.x, y: PEOPLE.dalha.y, to: 'Pella', sign: '?', who: 'dalha' }), talk: { hesk: q => q.say([['hesk', 'You are still here. So is the letter. One of you should be going down.']]), dalha: q => answer(q) } }],
   end: q => q.s.choice === 'chair' ? 'A second chair stands at Pella\'s stall. It is Hesk\'s, and everybody knows it.' : 'Nine papers hang over Pella\'s stall. They say the same word, a little better each time.',
   after: {
     zone: ['land', 'rise', 'inside'], enter(q, K) {

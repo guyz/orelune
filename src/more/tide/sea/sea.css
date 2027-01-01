@@ -1,0 +1,16 @@
+/* on deck: one button to go ashore, and nothing of the fight on the screen */
+.sea-off9{position:absolute;left:50%;bottom:calc(7.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;padding:.55rem 1.35rem .6rem;border:0;border-radius:.5rem;font:600 1.12rem Alegreya,Georgia,serif;color:#4a2c18;background:#f3e3c0;box-shadow:0 0 0 .12rem #8a5a34,0 0 0 .24rem #f3e3c0,0 0 0 .32rem #4a2c18,0 .35rem .8rem rgba(20,8,14,.35);cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.sea-off9:hover{background:#fff1cf}.sea-off9.off{display:none}
+@media (max-height:520px){.sea-off9{font-size:1rem;padding:.6rem 1.2rem}}
+/* what the use key does stands under the boat and not on it. While she sails and nothing is near, it is not shown */
+.aboard9 .prompt{left:50%;top:auto;bottom:calc(3.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%)!important}.aboard9.quiet9 .prompt{opacity:0!important}
+@media (max-height:520px){.aboard9 .prompt{bottom:calc(.5rem + env(safe-area-inset-bottom,0px))}.sea-off9{bottom:calc(4rem + env(safe-area-inset-bottom,0px))}}
+/* one button is enough while the page of the boat is open, and aboard the row of skills steps back unless there is a fight at sea */
+.ho-on .sea-off9{display:none}
+.aboard9 #hud .hot{transition:opacity .5s}.aboard9:not(.arm9) #hud .hot{opacity:0;pointer-events:none}
+/* the Low Orchard: how long the floor still lies dry. Blue while there is time, red from the bell on */
+.tide9{position:absolute;left:50%;top:calc(1.2rem + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.4rem 1rem .45rem;border-radius:.5rem;font:600 1.1rem Alegreya,Georgia,serif;color:#eaf6f4;background:rgba(14,38,48,.78);box-shadow:0 0 0 .1rem rgba(160,214,214,.55),0 .3rem .8rem rgba(10,10,20,.35);z-index:5;pointer-events:none;white-space:nowrap}
+.tide9.off{display:none}.tide9 i{display:block;width:11rem;height:.55rem;border-radius:.3rem;background:rgba(0,0,0,.45);overflow:hidden}.tide9 u{display:block;height:100%;border-radius:.3rem;background:#7fd0cf;transition:width 1s linear}.tide9 span{min-width:2.4rem;font-variant-numeric:tabular-nums}
+.tide9.warn{background:rgba(92,22,22,.84);box-shadow:0 0 0 .1rem #ffb37a,0 .3rem .8rem rgba(10,10,20,.35);color:#fff1dc}.tide9.warn u{background:#ff9a5c}
+/* on a phone cards about finds and hints come from above: they stand below the clock of the low water */
+html body.touch:has(.tide9:not(.off)) .learn,html body.touch:has(.tide9:not(.off)) .teach,html body.touch:has(.tide9:not(.off)) .find9{top:calc(max(8px,env(safe-area-inset-top,0px)) + 44px);bottom:auto}
