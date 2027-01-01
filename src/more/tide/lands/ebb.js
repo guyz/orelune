@@ -1,7 +1,7 @@
 // The Low Orchard: rows of trees that turned to stone. Twice a day the sea goes away and one can walk between them. Only the sill in the south, with the quay, the house on stilts and the bell, never goes under.
 import { rect, disc, line, poly, KIND } from '../../../terrain.js';
 import { Place } from '../../../places.js';
-import { seal } from '../../../look_coast.js';
+import { done } from '../../slow.js';
 import { SOFT } from '../../../fx.js';
 import { EDGE, SILL, BOX, QUAY, OX, HIGHZ, LOWZ, SPOTS, STEP, coming } from './sea_plan.js';
 import { SILT, TIDE9, WAYS9, within, rim, inside } from './isle_ground.js';
@@ -12,20 +12,20 @@ const seg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clam
 const furrow = (x, y) => { let m = 9; for (const [w, ...L] of FURROW) for (let i = 1; i < L.length; i++) m = Math.min(m, seg(x, y, L[i - 1], L[i]) / w); return m; }; // 0 in its middle, 1 at its edge
 const bed = (x, y) => -1.5 + .10 * sin(x * .13 + 1) * cos(y * .11) + .05 * sin(x * .37 + y * .29) - .62 * smooth((1.25 - furrow(x, y)) / .75);
 const STAIR = [-4, -21.3], WAY = WAYS9[0].slice(1), offway = (x, y) => { let m = 99; for (const [w, ...L] of WAYS9) for (let i = 1; i < L.length; i++) m = Math.min(m, seg(x, y, L[i - 1], L[i]) - w); return m; };
-export function build(W, { seaOf }, G) {
+export function* build(W, { seaOf }, G) {
   const P = new Place(W, 'ebb', X0, BOX.ebb, { warp: .9, rough: .12, smooth: 5, seed: 53, theme: 'ebb', wet: HIGHZ, low: -6, own: SILT, ink: { deep: [92, 150, 178], grass: [92, 100, 74], path: [138, 132, 128], rock: [120, 118, 124], floor: [146, 144, 146], wood: [130, 126, 128] } }), f = P.f, q = QUAY.ebb, onq = x => x > q.x0 - X0 - 1.5 && x < q.x1 - X0 + 1.5;
-  f.lay(rect(-74, -74, 74, 70), { z: -3.4, t: 'deep' });
+  yield* f.bending(); f.lay(rect(-74, -74, 74, 70), { z: -3.4, t: 'deep' });
   const floor = (x, y) => { const r = rim(E, x, y); return r > 5 ? Math.max(-2.17, bed(x, y)) : r > -.5 ? Math.max(-2.17, bed(x, y)) - (5 - r) * .07 : Math.max(-3.4, Math.max(-2.17, bed(x, y)) - .385 - (-.5 - r) * .34); };
-  f.lay(within(E, -5.4, (x, y) => !(onq(x) && y < -40)), { z: floor, t: 'path', walk: false, warp: .4 }).lay(within(E, -.4, (x, y) => !(onq(x) && y < -40)), { z: floor, t: 'path', walk: true, warp: .4 });
+  yield; f.lay(within(E, -5.4, (x, y) => !(onq(x) && y < -40)), { z: floor, t: 'path', walk: false, warp: .4 }).lay(within(E, -.4, (x, y) => !(onq(x) && y < -40)), { z: floor, t: 'path', walk: true, warp: .4 });
   // meadows of weed between the rows
   for (const [x, y, a, b] of [[-14, -8, 9, 4.6], [15, -9, 8, 4], [-30, -8, 7, 5], [34, -12, 6.4, 4.4], [-16, 12, 6.6, 5], [12, 6, 6, 4.4], [-10, 26, 6.6, 4.4], [-40, 20, 5, 6], [30, 26, 7, 5.4], [40, 12, 5, 4], [-18, 40, 8, 4.4], [20, 45, 5, 3], [-46, -12, 4, 5]]) f.lay(disc(x, y, a, b), { t: 'grass', warp: 2.2, only: (h, k) => k === 'path' });
   // the sill: old masonry with turf on it, the quay at its southern edge, shingle in the west where the sea puts people ashore
-  f.lay({ b: [-41, -47, 41, -20], in: (x, y) => inside(SILL, x, y) }, { z: 1, t: 'grass', f: 'sill', walk: true, warp: .25 });
-  f.lay(poly([[-41, -39], [-34, -39.4], [-26, -44.2], [-29, -47.4], [-43, -41]]), { z: (x, y) => 1 - 1.5 * smooth(-(x * .62 + y * .79 + 53) / 7 + .15), t: 'path', walk: true, warp: .2 });
-  f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back), { z: 1, t: 'floor', f: 'quay', warp: 0 });
+  yield; f.lay({ b: [-41, -47, 41, -20], in: (x, y) => inside(SILL, x, y) }, { z: 1, t: 'grass', f: 'sill', walk: true, warp: .25 });
+  yield; f.lay(poly([[-41, -39], [-34, -39.4], [-26, -44.2], [-29, -47.4], [-43, -41]]), { z: (x, y) => 1 - 1.5 * smooth(-(x * .62 + y * .79 + 53) / 7 + .15), t: 'path', walk: true, warp: .2 });
+  yield; f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back), { z: 1, t: 'floor', f: 'quay', warp: 0 });
   const PATH = [line(1.9, [-4, -38], [-5, -31], [-4, -24.6]), line(1.7, [-20.4, -33.4], [-6, -31], [9.4, -36], [22, -32.6]), line(1.5, [-20, -34], [-29, -39]), disc(-6, -30.4, 4.4, 3.4), disc(9.4, -36, 3.4, 2.4)]; for (const l of PATH) f.lay(l, { t: 'path', warp: .7, only: (h, k) => k === 'grass' && h > .5 });
-  f.lay(rect(STAIR[0] - 1.6, STAIR[1] - 2.2, STAIR[0] + 1.6, STAIR[1] + 2.4), { z: -1.5, t: 'path', walk: true, warp: 0 }).ramp(...STAIR, 3, 4.4, 's', -1.5, 1, 'rock');
-  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); f.finish(); seal(f, Object.keys(KIND)); dress(P, f, bed);
+  yield; f.lay(rect(STAIR[0] - 1.6, STAIR[1] - 2.2, STAIR[0] + 1.6, STAIR[1] + 2.4), { z: -1.5, t: 'path', walk: true, warp: 0 }).ramp(...STAIR, 3, 4.4, 's', -1.5, 1, 'rock');
+  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); yield* f.finishing(); dress(P, f, bed);
   P.start = { x: STEP.ebb[0], y: STEP.ebb[1], yaw: PI }; P.mood = () => 'ebb';
   P.name = (x, y) => P.z(x, y) > .4 ? y < -37.6 ? 'The Quay of the Low Orchard' : 'The Sill' : hyp(x - 2, y - 38) < 11 ? 'The Oldest Tree' : furrow(x, y) < 1.1 ? 'The Furrow' : hyp(x + 12, y - 2) < 8 ? 'The Broken Row' : 'The Low Orchard';
   // the stair is barred as long as water stands on the ground below
@@ -38,7 +38,7 @@ export function build(W, { seaOf }, G) {
     // small lights rise from the pools and from the breaks, slowly, as if they were under water
     if ((rise -= dt) < 0) { rise = .34; const a = Q.focus, L = P.glow, g = L[Math.random() * L.length | 0]; if (hyp(a.x - X0 - g[0], a.y - g[1]) < 17 && f.wet < g[2]) Q.fx.one(X0 + g[0] + (Math.random() - .5) * g[4], g[1] + (Math.random() - .5) * g[4] * .6, g[2] + .1, { shape: SOFT, c: g[3], s: .05 + Math.random() * .06, life: 4.5, vz: .28 + Math.random() * .2, vx: (Math.random() - .5) * .12, sway: .35, add: 1, a: .8, fadeIn: 4 }); }
     if (up && Math.random() < dt * 7) { const a = Q.focus, x = a.x + (Math.random() - .5) * 26, y = a.y + (Math.random() - .5) * 15; if (P.z(x - X0, y) < f.wet) Q.fx.one(x, y, f.wet + .05, { c: [.93, .96, .92], s: .12, s1: .7, life: 1.2, a: .45, add: 0 }); } };
-  P.finish(); seaOf(f, { zone: 'ebb', ox: X0, box: BOX.ebb, step: .6, swell: .45, bed: (x, y) => inside(SILL, x, y) ? 1 : onq(x) && y < -40 ? -3.4 : rim(E, x, y) > -5.4 ? floor(x, y) : -3.4, G }); return P;
+  yield* done(P, Object.keys(KIND)); seaOf(f, { zone: 'ebb', ox: X0, box: BOX.ebb, step: .6, swell: .45, bed: (x, y) => inside(SILL, x, y) ? 1 : onq(x) && y < -40 ? -3.4 : rim(E, x, y) > -5.4 ? floor(x, y) : -3.4, G }); return P;
 }
 
 function dress(P, f, bed) {

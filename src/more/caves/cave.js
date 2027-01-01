@@ -2,6 +2,7 @@
 import { Place } from '../../places.js';
 import { MOOD, PLACE } from '../../game.js';
 import { pack } from '../../load.js';
+import { raise, done } from '../slow.js';
 import { CAVES, mid, ground } from './plan.js';
 import { LOOK } from './looks.js';
 export const ZONE = 'cave';
@@ -16,16 +17,16 @@ export class Cave {
   constructor(G, n, name) { this.G = G; this.n = n; this.name = name; this.ox = mid(n); }
   async raise() {
     const G = this.G, W = G.W, Z = LOOK[this.n]; this.names = []; PLACE[ZONE] = this.name; MOOD[ZONE] = Z.mood; for (const f of Z.packs) { const K = await pack('more/cave_' + f); for (const k in K) { if (!Z.uses.test(k)) { K[k].geo?.dispose?.(); continue; } W.kit[k] = K[k]; this.names.push(k); } }
-    this.P = W.raise(ZONE, w => this.build(w, Z)); if (W.later) W.later = null; G.S.add(W[ZONE]); if (G.ui.charts) delete G.ui.charts[ZONE]; return this.P;
+    this.P = await raise(W, ZONE, w => this.build(w, Z)); G.S.add(W[ZONE]); if (G.ui.charts) delete G.ui.charts[ZONE]; return this.P;
   }
-  build(W, Z) {
+  *build(W, Z) {
     const n = this.n, P = this.P = new Place(W, ZONE, this.ox, [-28, -28, 28, 28], { theme: Z.theme || 'choir', warp: 0, smooth: 1, tier: .55, low: -.5, cool: Z.cool ?? 1, seed: 11 + n, ink: {}, ...(Z.field || {}) }), f = P.f; P.town = 1;
     // rock all around: high at the back and at the sides, knee-high where the camera looks in. Under the high rock the floor runs on, at the low rock it ends
-    const over = q => [1.6, 2.6, 3.8, 5].some(d => [.9, 1.6, 2.4].some(e => ground(n, q.x + q.ax * e, q.y + q.ay * .9 + d))), R = rim(n, Z.gap || 1.9).map(q => ({ ...q, back: q.ay > -.32 && !over(q) })), B = R.filter(q => q.back); f.lay({ b: [-28, -28, 28, 28], in: (x, y) => ground(n, x, y, -.45) || ground(n, x, y, -2.1) && B.some(q => hyp(q.x - x, q.y - y) < 2.7) }, { z: 0, t: Z.ground, f: Z.brick ? 'temple' : undefined, warp: 0 }); f.finish();
+    const over = q => [1.6, 2.6, 3.8, 5].some(d => [.9, 1.6, 2.4].some(e => ground(n, q.x + q.ax * e, q.y + q.ay * .9 + d))), R = rim(n, Z.gap || 1.9).map(q => ({ ...q, back: q.ay > -.32 && !over(q) })), B = R.filter(q => q.back); f.lay({ b: [-28, -28, 28, 28], in: (x, y) => ground(n, x, y, -.45) || ground(n, x, y, -2.1) && B.some(q => hyp(q.x - x, q.y - y) < 2.7) }, { z: 0, t: Z.ground, f: Z.brick ? 'temple' : undefined, warp: 0 }); yield* f.finishing();
     const free = (x, y) => CAVES[n].ways.some(w => hyp(w[0] - x, w[1] - y) < 2.4); R.forEach((q, i) => { const back = q.back, r = Math.atan2(-q.ax, q.ay), out = back ? .75 : .1, x = q.x + q.ax * out, y = q.y + q.ay * out, w = back ? Z.wayWalls && y < Z.wayTo ? Z.wayWalls : Z.walls : Z.lows || ['cv_low1', 'cv_low2', 'cv_low3']; if (Z.skip?.(x, y, back)) return; const k = w[(i * 7 + 3) % w.length]; if (free(x, y) && !back) return; P.put(k, x, y, { z: 0, r: back ? r : r + PI, s: 1, sz: back ? (Z.high || 1) * (q.ay > .35 ? 1 : .86) : 1, t: Z.tint }); });
     for (let j = -56; j <= 56; j++) for (let i = -56; i <= 56; i++) { const x = i / 2, y = j / 2; if (ground(n, x, y) || !ground(n, x, y, -.9) || (i + j) & 1) continue; W.block(this.ox + x, y, .55); } // what is not ground cannot be walked on
     const put = (k, x, y, o = {}) => { if (W.kit[k]) P.put(k, x, y, { z: 0, ...o }); }; Z.fill(put, P, this); for (const s of CAVES[n].not) { if (s.length === 4) for (let a = 0; a < 12; a++) W.block(this.ox + s[0] + Math.cos(a * PI / 6) * Math.max(0, s[2] - .35), s[1] + Math.sin(a * PI / 6) * Math.max(0, s[3] - .35), .4); else for (let t = 0; t <= 1.001; t += .12) W.block(this.ox + s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t, s[4] - .1); }
-    this.lights = Z.lamps.map(([x, y, h, r, c, i], k) => P.lamp(x, y, h, r, c, i, 'cv' + k)); this.base = Z.lamps.map(l => l[5]); const w = CAVES[n].ways[0]; P.start = { x: this.ox + w[0], y: w[1], yaw: w[2] }; P.name = () => PLACE[ZONE]; P.mood = () => ZONE; P.finish(); return P;
+    this.lights = Z.lamps.map(([x, y, h, r, c, i], k) => P.lamp(x, y, h, r, c, i, 'cv' + k)); this.base = Z.lamps.map(l => l[5]); const w = CAVES[n].ways[0]; P.start = { x: this.ox + w[0], y: w[1], yaw: w[2] }; P.name = () => PLACE[ZONE]; P.mood = () => ZONE; yield* done(P); return P;
   }
   enter() { const G = this.G, Z = LOOK[this.n], bg = G.P.mL?.uniforms.uBg?.value; this.t = 0; if (bg) { this.bg = bg.clone(); bg.set(.0004, .0003, .0006); } /* around the cave it is as black as the top of the rock */ G.snd.bed?.(Z.bed); G.cine = { x: this.ox + (Z.see?.[0] || 0), y: Z.see?.[1] ?? 1, t: 0, dur: 2.6, zoom: 16.5 }; this.pools = (Z.pools || []).map(([x, y, r, c]) => G.fx.decal('glow', this.ox + x, y, r, { c, fade: .01, z: 0 })); }
   tick(dt) { if (!this.P || this.t === undefined) return; this.t += dt; const t = this.t, G = this.G; if (G.place !== this.name) { G.place = this.name; G.ui.place(this.name); } this.lights.forEach((l, i) => { l.i = this.base[i] * (1 + .05 * Math.sin(t * 2.1 + i * 2)); }); LOOK[this.n].tick?.(this.G, dt, t, this, rr); }

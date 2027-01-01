@@ -5,6 +5,7 @@ import { Place } from '../../places.js';
 import { disc, rect } from '../../terrain.js';
 import { MOOD, PLACE } from '../../game.js';
 import { pack } from '../../load.js';
+import { raise, done } from '../slow.js';
 import { LEAN } from '../../shelf.js';
 import { U, drawn } from '../../look.js';
 import { PUFF, SOFT, EMBER } from '../../fx.js';
@@ -17,9 +18,9 @@ MOOD.theatreangry = { lit: [.66, .60, .78], shd: [.36, .30, .54], dim: .42, tone
 MOOD.theatrewon = { lit: [.92, .92, 1.06], shd: [.40, .42, .62], dim: .56, tone: [1.0, 1.0, 1.03], vig: .80, lamp: 1.2 };
 PLACE.theatre = 'The Silk Theatre';
 const SEATS = [[52, 0, 1], [64, 1, 2], [97, 0, 2], [112, 1, 1], [233, 1, 1], [251, 0, 2], [285, 1, 2], [306, 0, 1], [148, 0, 2], [205, 1, 1], [269, 0, 1], [276, 1, 1], [292, 0, 2], [263, 1, 2]]; // where somebody sits under the silk: degrees, row, which of the two shapes
-function build(W) {
+function* build(W) {
   const P = new Place(W, ZONE, OX, [-24, -24, 24, 26], { theme: 'choir', warp: 0, smooth: 0, tier: .55, low: -6, cool: 1, seed: 21, snap: [[0, 0, 13.4]], out: { reach: 3.2 }, ink: {} }), f = P.f, put = (n, x, y, o) => P.put('th_' + n, x, y, { z: UP, ...o });
-  f.lay(disc(0, 0, 13.4), { z: 0, t: 'floor', f: 'temple' }).lay(rect(-1.6, -17.6, 1.6, -12), { z: 0, t: 'floor', f: 'temple' }).lay(rect(-9.8, HALL.edge - .1, 9.8, 17.8), { z: HALL.high, t: 'floor', f: 'temple' }); f.finish();
+  f.lay(disc(0, 0, 13.4), { z: 0, t: 'floor', f: 'temple' }).lay(rect(-1.6, -17.6, 1.6, -12), { z: 0, t: 'floor', f: 'temple' }).lay(rect(-9.8, HALL.edge - .1, 9.8, 17.8), { z: HALL.high, t: 'floor', f: 'temple' }); yield* f.finishing();
   for (let k = 0; k < 18; k++) {
     const t = k * 20, r = -t * D, side = Math.min(t, 360 - t); put('floor' + (1 + k % 3), 0, 0, { r }); if (side < 30) continue; put(k === 9 ? 'seatsgap' : 'seats' + (1 + k % 2), 0, 0, { r }); put(k === 9 ? 'gate' : side > 130 ? 'low' : side > 90 ? side < 110 ? 'mid1' : 'mid2' : 'wall' + (1 + k % 2), 0, 0, { r }); put(side < 90 ? 'out' : 'outlow', 0, 0, { r, z: side < 90 ? 8.7 : 0 });
     if (side < 125) put(side < 85 ? 'pier' : side < 105 ? 'pierlow' : 'pierstub', 0, 0, { r: r - 10 * D * (k < 9 ? 1 : -1) }); if (side < 90) { put(k % 2 ? 'hang1' : 'hang2', 0, 0, { r }); put(k % 2 ? 'swag1' : 'swag2', 0, 0, { r }); } if ([3, 6, 13, 15].includes(k)) put(k % 2 ? 'web1' : 'web2', 0, 0, { r });
@@ -28,7 +29,7 @@ function build(W) {
   HALL.lamps.forEach(q => put('lamp', q.x, q.y, { r: q.x, c: q.r - .1, h: 2 })); HALL.ropes.forEach(q => put('winch', q.x, q.y, { r: Math.atan2(q.x, -q.y) + PI, c: q.r, h: 2 })); const [piano, heap, moon] = HALL.loose; put('piano', piano.x, piano.y, { r: .5, c: piano.r, h: 2 }); put('heap', heap.x, heap.y, { c: heap.r, h: 1.4 }); put('moonprop', moon.x, moon.y, { r: .2, c: moon.r, h: 1.2 });
   for (let i = 0; i < 44; i++) { const a = i / 44 * PI * 2, x = Math.sin(a) * 13.98, y = Math.cos(a) * 13.98; if (y > 7 || Math.abs(x) < 1.7 && y < 0) continue; W.block(OX + x, y, 1.05); } P.wall(0, -14.2, 4, .8, 0, 6); for (const s of [-1, 1]) { P.wall(s * 9.7, HALL.edge + 4.4, 4.2, 8.4, 0, 9); P.wall(s * 12, 8.9, 4, 1.2, 0, 9); } P.wall(0, 16.6, 20, 2, 0, 9); // the walls as something solid
   P.fires = HALL.lamps.map((q, i) => P.lamp(q.x, q.y - .3, 2.3, 7.2, [1, .80, .52], 0, 'stage' + i)); P.moon = P.lamp(0, 3.4, 7.0, 14.5, [.70, .76, 1], .62, 'roof'); P.back = P.lamp(0, 12.4, 4.2, 7.5, [.66, .66, .96], .42, 'back'); P.low = P.lamp(0, -13.0, 3.0, 5, [1, .70, .40], .38, 'door');
-  P.start = { x: OX, y: -11.4, yaw: PI }; P.arena = { x: OX, y: 0, r: 13, z: 0 }; P.name = () => PLACE.theatre; P.mood = () => 'theatre'; P.finish(); return P;
+  P.start = { x: OX, y: -11.4, yaw: PI }; P.arena = { x: OX, y: 0, r: 13, z: 0 }; P.name = () => PLACE.theatre; P.mood = () => 'theatre'; yield* done(P); return P;
 }
 // light that stands in the air as an open cone, brightest along its edges, with slow stripes in it
 function shaft({ x, y, z, r0, r1, h, dx = 0, dy = 0, c, k, n = 40 }) {
@@ -44,7 +45,7 @@ export class Hall {
   constructor(G) { this.G = G; this.k = [0, 0, 0]; this.lit = [0, 0, 0]; this.dark = 0; this.silver = 0; this.silk = 0; this.silkTo = 0; }
   async raise() {
     const G = this.G, W = G.W, K = await pack(where('theatre_hall')); this.kit = K; this.names = []; for (const n in K) { W.kit[n] = K[n]; this.names.push(n); }
-    this.P = W.raise(ZONE, build); if (W.later) W.later = null; G.S.add(W[ZONE]); const plain = W.mats.plain, add = (n, m = plain) => { const q = new T.Mesh(K['th_' + n].geo, m); G.S.add(q); (this.own ||= []).push(q); return q; };
+    this.P = await raise(W, ZONE, build); G.S.add(W[ZONE]); const plain = W.mats.plain, add = (n, m = plain) => { const q = new T.Mesh(K['th_' + n].geo, m); G.S.add(q); (this.own ||= []).push(q); return q; };
     this.lens = HALL.lamps.map(q => [0, 1].map(k => { const m = add('lens' + k); m.position.set(OX + q.x, q.y, UP); m.rotation.z = q.x; return m; }));
     this.husks = SEATS.map(([t, row, n]) => { const a = t * D, r = 14.15 + row * 1.18, m = add('husk' + n), h = { m, x: OX + Math.sin(a) * r, y: Math.cos(a) * r, z: .24 + .36 * row }; m.position.set(h.x, h.y, h.z); m.rotation.z = -a; return h; });
     this.mats = []; const mat = () => { const m = drawn({}); this.mats.push(m); return m; }; // the chandeliers grow thin when somebody stands behind them

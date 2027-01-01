@@ -29,7 +29,7 @@ export function names(g, X, Y, s, W = 1e9, H = 1e9) {
 }
 const K9 = 2.7;
 export function mini(ui, G) {
-  const g = ui.mg, W = ui.mc.width, R = W / 2, k = K9 * W / 300, px = G.a.pos.x, py = G.a.pos.y, X = x => R + (x - px) * k, Y = y => R - (y - py) * k; g.fillStyle = '#6f9ba6'; g.fillRect(0, 0, W, W); lie(g, X, Y, k, 0);
+  const g = ui.mg, W = 380, R = W / 2, k = K9 * W / 300, px = G.a.pos.x, py = G.a.pos.y, X = x => R + (x - px) * k, Y = y => R - (y - py) * k; g.fillStyle = '#6f9ba6'; g.fillRect(0, 0, W, W); lie(g, X, Y, k, 0);
   // the great beast, when it is up, and the boats one can see
   const B = G.sea8?.reef?.B; if (B) { g.beginPath(); g.arc(X(B.x), Y(B.y), 9 + 2 * Math.sin(G.time * 3), 0, TW); g.fillStyle = '#a83a2a'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
   for (const s of G.sea9?.F?.values?.() || []) { if (s === G.sea9.mine || !Number.isFinite(s.x) || s.x < 7700 || Math.hypot(X(s.x) - R, Y(s.y) - R) > R) continue; g.save(); g.translate(X(s.x), Y(s.y)); g.rotate(Math.PI - s.yaw); g.beginPath(); g.moveTo(0, -9); g.quadraticCurveTo(6, 0, 3.6, 8); g.lineTo(-3.6, 8); g.quadraticCurveTo(-6, 0, 0, -9); g.fillStyle = '#f2e6c8'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); g.restore(); }

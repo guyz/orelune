@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
-import { fault } from './safe.js';
+import { fault, part } from './safe.js';
+import { Prepare } from './prepare.js';
 // New shaders while the rest of the game loads. The first time something is drawn, the page stands still until the graphics card has built the program for it, and a new file often brings ten of them at once.
 // So a new thing in the scene waits out of sight. Its program is started ahead, no more than two for one picture, the card builds it beside the game, and the thing is drawn as soon as the program is ready, some pictures later.
 // Once the whole game is loaded and nothing waits any more, this file does nothing.
@@ -15,6 +16,7 @@ export class Drip {
       try { hid = me.turn(cam); } catch (e) { me.end(); fault('shaders', e); } if (!hid?.length) return render.call(this, scene, fx, cam, ...a);
       for (const q of hid) q.m.visible = false; try { return render.call(this, scene, fx, cam, ...a); } finally { for (const q of hid) q.m.visible = true; }
     };
+    const G = globalThis.GAME; if (G) part('programs', () => { G.prep = new Prepare(G); }); // from here on and for the whole journey
   }
   end() { this.on = 0; this.P.shy = 0; this.wait.length = 0; }
   take(o) { let bones = false; o.traverse(q => { bones ||= !!q.isSkinnedMesh; }); o.traverse(q => { const m = q.material; if (!m || Array.isArray(m) || m.visible === false || this.seen.has(m)) return; this.seen.add(m); this.wait.push({ o: q, m, t: performance.now(), on: 0, bones, now: false, seen: 0 }); this.told.things++; }); }
@@ -26,7 +28,7 @@ export class Drip {
     try { for (const q of L) { if (q.on) continue; if (!q.now && (r.info.programs.length - n0 >= 2 || performance.now() - t0 > 4)) break; q.on = 1; r.compile({ traverse: f => f(q.o), traverseVisible() { } }, cam, this.stage); } } finally { r.setRenderTarget(was); } this.told.programs += r.info.programs.length - n0;
     const rest = []; for (const q of L) {
       const w = performance.now(), late = q.now || w - q.t > LATE || q.seen && w - q.seen > SEEN, A = q.on ? [...r.properties.get(q.m).programs?.values() || []] : []; if (!late && (!q.on || w - t0 > 7 || !A.every(p => p.isReady()))) { rest.push(q); continue; }
-      if (late && !q.now) this.told.forced++; else for (const p of A) p.getUniforms(); this.told.longest = Math.max(this.told.longest, w - q.t); if (q.seen) this.told.seen = Math.max(this.told.seen, w - q.seen);
+      if (late && !q.now) this.told.forced++; else for (const p of A) if (p.isReady()) p.getUniforms(); this.told.longest = Math.max(this.told.longest, w - q.t); if (q.seen) this.told.seen = Math.max(this.told.seen, w - q.seen);
     }
     this.wait = rest; this.P.shy = rest.length; return rest;
   }

@@ -3,15 +3,18 @@
 // The ground is a net of squares of half a unit. Each square knows how much room there is on it: 0 none, 1 she just fits,
 // 2 comfortable, 3 wide. A search runs outward from the goal, a little per picture, and is kept until the goal changes.
 import { DX } from './world.js';
+import { whole } from './load.js';
 const Q = .5, ROOM = [.42, .62, .95], NONE = 1e9, STEP = [[0, 0], [19, 27], [12, 17], [10, 14]], TIGHT = [[0, 0], [22, 31], [12, 17], [10, 14]];
 const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1], hyp = Math.hypot;
 export class Ways {
   constructor(W, zones) { this.W = W; this.zones = zones; this.nets = {}; this.old = new Map(); this.last = new Map(); this.tick = -1; this.wall = 0; this.left = 0; }
   // ---------- the net ----------
-  net(zone) {
-    if (this.nets[zone]) return this.nets[zone]; const [x0, y0, x1, y1] = this.zones[zone], w = Math.round((x1 - x0) / Q), h = Math.round((y1 - y0) / Q), N = w * h, g = this.nets[zone] = { zone, x0, y0, w, h, N, C: new Uint8Array(N), L: new Int32Array(N), Q: new Int32Array(N), F: new Map(), free: [], B: [], S: null, at: 0 };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) g.C[j * w + i] = this.room(x0 + (i + .5) * Q, y0 + (j + .5) * Q);
-    for (let j = Math.floor(y0 / 4); j <= Math.floor((y1 - .01) / 4); j++) for (let i = Math.floor(x0 / 4); i <= Math.floor((x1 - .01) / 4); i++) g.B.push([i, j, (i + 1000) * 4096 + j + 1000]); g.S = new Float64Array(g.B.length); g.B.forEach((b, n) => { g.S[n] = this.mark(b[2]); }); this.parts(g); return g;
+  net(zone) { return this.nets[zone] ||= whole(this.netting(zone)); }
+  // the same with rests (load.js: slices). Whoever builds it this way puts it into nets himself when it is finished
+  *netting(zone) {
+    const [x0, y0, x1, y1] = this.zones[zone], w = Math.round((x1 - x0) / Q), h = Math.round((y1 - y0) / Q), N = w * h, g = { zone, x0, y0, w, h, N, C: new Uint8Array(N), L: new Int32Array(N), Q: new Int32Array(N), F: new Map(), free: [], B: [], S: null, at: 0 };
+    for (let j = 0; j < h; j++) { if (!(j & 3)) yield; for (let i = 0; i < w; i++) g.C[j * w + i] = this.room(x0 + (i + .5) * Q, y0 + (j + .5) * Q); } yield;
+    for (let j = Math.floor(y0 / 4); j <= Math.floor((y1 - .01) / 4); j++) for (let i = Math.floor(x0 / 4); i <= Math.floor((x1 - .01) / 4); i++) g.B.push([i, j, (i + 1000) * 4096 + j + 1000]); g.S = new Float64Array(g.B.length); g.B.forEach((b, n) => { g.S[n] = this.mark(b[2]); }); yield; this.parts(g); return g;
   }
   // People who stand still push her out of a circle of one unit, so they are part of the ground until they walk on
   folk(g, G, time) {
@@ -72,9 +75,9 @@ export class Ways {
     const id = `${goal.kind}|${goal.to}|${goal.who || ''}`, s = this.start(g, p.x, p.y); if (s < 0) return null; let e = this.old.get(id); if (!e || e.part !== g.L[s] || e.zone !== zone || (hyp(e.x - goal.x, e.y - goal.y) > .3 && (time - e.t > .5 || time < e.t || hyp(e.x - goal.x, e.y - goal.y) > 3))) {
       const c = this.cell(g, goal.x, goal.y), here = c >= 0 && g.L[c] === g.L[s]; let house = 0; if (!here) for (const [bx, by, bw, bd] of this.W.buildings || []) if (zone === 'land' && Math.abs(goal.x - bx) < bw / 2 && Math.abs(goal.y - by) < bd / 2 + .3) house = 1; const n = here ? c : this.near(g, goal.x, goal.y, g.L[s], house), q = this.spot(g, n), d = hyp(q.x - goal.x, q.y - goal.y);
       this.old.set(id, e = { zone, x: goal.x, y: goal.y, t: time, n, part: g.L[s], short: here ? 0 : d }); if (this.old.size > 60) this.old.delete(this.old.keys().next().value); }
-    const f = this.field(g, e.n, r > .5 ? 1 : 0), A = f.ans; if (A && hyp(A.x - p.x, A.y - p.y) < .2 && time - A.t < .5 && time >= A.t) return this.done(A.r, goal, p, e);
+    const f = this.field(g, e.n, r > .5 ? 1 : 0), A = f.ans, go = A ? hyp(A.x - p.x, A.y - p.y) : 9; if (A && time >= A.t && (go < .2 && time - A.t < .5 || /* she runs: the next bend is still far, so a tenth of a second changes nothing */ G && A.own && go < .9 && time - A.t < .1 && hyp(A.r.all[0]?.x - p.x, A.r.all[0]?.y - p.y) > 2.5)) return this.done(A.r, goal, p, e);
     if (!this.run(g, f, s)) { const o = this.last.get(id); return o && hyp(o.next.x - p.x, o.next.y - p.y) > .6 ? o : { next: goal, len: hyp(goal.x - p.x, goal.y - p.y), wait: 1 }; }
-    const L = this.line(g, f, s, p, e.short ? null : { x: goal.x, y: goal.y }); f.ans = { x: p.x, y: p.y, t: time, r: L }; this.wall = performance.now(); return this.done(L, goal, p, e, id);
+    const L = this.line(g, f, s, p, e.short ? null : { x: goal.x, y: goal.y }); f.ans = { x: p.x, y: p.y, t: time, r: L, own: G ? 1 : 0 }; this.wall = performance.now(); return this.done(L, goal, p, e, id);
   }
   done(L, goal, p, e, id) { // near the end of the way, and when she sees it, the answer is the goal itself
     const all = L.all, n = all[0], one = all.length < 2, at = one && (!e.short || e.short < 1.3 || hyp(n.x - p.x, n.y - p.y) < .5), r = { next: at ? goal : n, len: L.len + (one && e.short ? at ? e.short : 0 : 0), all: at ? [goal] : e.short ? all : [...all.slice(0, -1), goal] }; if (e.short) r.short = e.short; if (e.short > 2.5) r.lost = 1; if (id) { this.last.set(id, r); if (this.last.size > 60) this.last.delete(this.last.keys().next().value); } return r;

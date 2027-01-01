@@ -2,6 +2,7 @@
 import { PEOPLE, NAMES } from '../../story.js';
 import { Actor } from '../../rig.js';
 import { face } from '../../faces.js';
+import { turn } from '../../load.js';
 import { WHO } from '../../acting_folk.js';
 import { fault, part } from '../../safe.js';
 import * as T from '../../../vendor/three.module.js';
@@ -23,7 +24,7 @@ export class Folk {
     const G = this.G, m = 'tide_' + k; if (G.people[k]) return true;
     return this.job[k] ||= (async () => {
       for (let i = 0; !G.hero3d && i < 100; i++) await new Promise(r => setTimeout(r, 80)); const H = G.hero3d; await H.load(); await H.look0?.(); const w = H.full({ ...FOLK[k].look, on: {} }); delete w.on; let set; try { set = H.sets.get(w.outfit) || await H.clothes(w.outfit); } catch { w.outfit = 'warden'; set = H.sets.get('warden') || await H.clothes('warden'); }
-      G.models[m] ||= H.merge(w, set, { lamp: false, staff: false, name: m }); this.put(k); return true;
+      await (this.row = (this.row || Promise.resolve()).then(turn)); G.models[m] ||= H.merge(w, set, { lamp: false, staff: false, name: m }); await turn(); this.put(k); return true; // one after the other, with a turn for the picture between them
     })().catch(e => { fault('the look of ' + k, e); return false; }).finally(() => { delete this.job[k]; });
   }
   put(k) {

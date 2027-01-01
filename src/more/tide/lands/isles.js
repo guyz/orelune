@@ -1,6 +1,7 @@
 // The three islands and the open sea: how they are fetched, built and given back, their light, birds and wind, and the tide of the Low Orchard.
 // What lies where is written in sea_plan.js, the ground of each land in tithe.js, hulls.js, ebb.js and sea.js. The water comes from town/sea/water.js
-import { pack } from '../../../load.js';
+import { pack, turn } from '../../../load.js';
+import { raise } from '../../slow.js';
 import { LEAN } from '../../../shelf.js';
 import { MOOD } from '../../../game.js';
 import { STREAK } from '../../../fx.js';
@@ -35,7 +36,7 @@ export class Isles {
   make(zone) { return this.job[zone] ||= this.build(zone).catch(e => { this.job[zone] = null; fault('island ' + zone, e); throw e; }); }
   async build(zone) {
     const G = this.G, W = G.W, [code, sea, ...K] = await Promise.all([insist(CODE[zone]), insist(() => import('../sea/water.js')), insist(() => pack('more/tide_' + zone))]); this.names ||= {}; this.names[zone] = [];
-    for (const k of K) for (const n in k) { W.kit[n] = k[n]; this.names[zone].push(n); } if (this.stray !== zone && !LEAN && this.stray && this.stray !== W.zone) this.free(this.stray); const P = W.raise(zone, w => code.build(w, sea, G)); if (W.later?.includes(P)) { W.later = W.later.filter(q => q !== P); P.group.add(P.f.mesh()); W.commit(zone); P.f.grid?.(); } this.soft(P); if (zone !== 'ebb' && zone !== 'sea') this.shallow(P); G.S.add(W[zone]); this.wet(P); this.life(P, code); return P;
+    for (const k of K) for (const n in k) { W.kit[n] = k[n]; this.names[zone].push(n); } if (this.stray !== zone && !LEAN && this.stray && this.stray !== W.zone) this.free(this.stray); const P = await raise(W, zone, w => code.build(w, sea, G)); await turn(); this.soft(P); if (zone !== 'ebb' && zone !== 'sea') this.shallow(P); G.S.add(W[zone]); this.wet(P); this.life(P, code); return P;
   }
   // before the first picture: the things of this land get the soft lamps, and the lamps reach a little farther because their rim is faint now
   soft(P) {

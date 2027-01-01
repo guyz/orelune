@@ -2193,9 +2193,10 @@ function WebGLBindingStates( gl, attributes ) {
 
 	function releaseStatesOfObject( object ) {
 
-		for ( const geometryId in bindingStates ) {
+		// only its own shape can have one (changed for this game: looking through all shapes took half a second when a place was left)
+		for ( const geometryId of object.geometry ? [ object.geometry.id ] : Object.keys( bindingStates ) ) {
 
-			const objectMap = bindingStates[ geometryId ];
+			const objectMap = bindingStates[ geometryId ]; if ( objectMap === undefined ) continue;
 
 			const objectId = ( object.isInstancedMesh === true ) ? object.id : 0;
 
@@ -17238,6 +17239,8 @@ class WebGLRenderer {
 
 			const program = setProgram( camera, scene, geometry, material, object );
 
+			if ( program === null ) { _this.skipped = ( _this.skipped || 0 ) + 1; return; } // Orelune: its program is not finished yet, see setProgram
+
 			state.setMaterial( material, frontFaceCW );
 
 			//
@@ -18594,6 +18597,16 @@ class WebGLRenderer {
 			let refreshProgram = false;
 			let refreshMaterial = false;
 			let refreshLights = false;
+
+			// Orelune: nothing is asked of a program and nothing is drawn with it before the card says that it is finished (asked once for a picture). Otherwise the page stands still until then
+			if ( _this.patient === true && program.done !== true ) {
+
+				if ( program.asked === _this.info.render.frame ) return null;
+				program.asked = _this.info.render.frame;
+				if ( program.isReady() !== true ) return null;
+				program.done = true;
+
+			}
 
 			const p_uniforms = program.getUniforms(),
 				m_uniforms = materialProperties.uniforms;

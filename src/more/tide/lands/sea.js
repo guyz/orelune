@@ -2,7 +2,7 @@
 // The water comes from town/sea/water.js, the numbers from sea_plan.js. Nobody walks here, so there is no net of ways: only the shores have ground, each a small field of its own
 import { Field, rect, disc, KIND } from '../../../terrain.js';
 import { Place } from '../../../places.js';
-import { seal } from '../../../look_coast.js';
+import { soil } from '../../slow.js';
 import { PUFF } from '../../../fx.js';
 import { SEA, BOX, OX, HIGHZ, seaBed } from './sea_plan.js';
 import { SHELLS, STONE, SILT } from './isle_ground.js';
@@ -28,18 +28,18 @@ export const dist9 = (x, y) => { let a = 60, b = 60; for (const q of SEA.rocks) 
 const NORTH = 158; // the coast is drawn up to here, and the camera never looks farther
 const LOOK = { hulls: { theme: 'hulls', own: SHELLS }, tithe: { theme: 'tithe', own: STONE }, ebb: { theme: 'ebb', own: SILT }, north: { theme: 'hulls', own: SHELLS } };
 // the ground of one shore
-function land(P, k) {
+function* land(P, k) {
   const [a, b, w, h] = SEA.lands[k], cx = a - X0, L = LOOK[k], top = k === 'north' ? NORTH : b + h + 4, f = new Field('sea', X0, [Math.floor(Math.max(BOX.sea[0], cx - w - 4)), Math.floor(b - h - 4), Math.ceil(cx + w + 4), Math.ceil(top)], { warp: .5, rough: .15, smooth: 4, seed: 7, theme: L.theme, wet: HIGHZ, low: -6, own: L.own }), B = [f.x0, f.y0, f.x1, f.y1], G = ground[k], O = (x, y) => off(k, x + X0, y);
   f.lay({ b: B, in: (x, y) => O(x, y) < 3.6 }, { z: (x, y) => G(x + X0, y), t: 'path', walk: false, warp: 0 });
   const green = { hulls: (x, y) => O(x, y) < -8.4 && y > 42 - 3 * wave(x * 1.6, y) && Math.abs(x - cx + 1.5) > 1.4, tithe: (x, y) => O(x, y) < -2.6 - 3.4 * wave(x * 1.4, y * 1.6), ebb: (x, y) => y < SILLY - 1.6 && O(x, y) < -2.2 || y > SILLY + 3 && wave(x * 1.7, y * 1.9) > .74, north: (x, y) => O(x, y) < -5.4 - 3 * wave(y, x) && river(x + X0, y) > 2.4 }[k];
-  f.lay({ b: B, in: green }, { t: 'grass', warp: .8, only: (z, t) => t === 'path' }); if (k === 'hulls') f.lay(disc(cx, 51, 7.4, 5), { z: (x, y) => 1 + 2.2 * clamp(1.25 - hyp((x - cx) / 7.4, (y - 51) / 5) * 1.25) ** .7, t: 'grass', warp: .3 });
-  f.finish(); seal(f, Object.keys(KIND)); const m = f.mesh(); if (f.water) { f.water.parent?.remove(f.water); f.water.geometry?.dispose?.(); f.water.material?.dispose?.(); f.water = null; } P.group.add(m); (P.shores ||= {})[k] = f; return f;
+  yield; f.lay({ b: B, in: green }, { t: 'grass', warp: .8, only: (z, t) => t === 'path' }); if (k === 'hulls') f.lay(disc(cx, 51, 7.4, 5), { z: (x, y) => 1 + 2.2 * clamp(1.25 - hyp((x - cx) / 7.4, (y - 51) / 5) * 1.25) ** .7, t: 'grass', warp: .3 });
+  yield; yield* f.finishing(); const m = yield* soil(f, Object.keys(KIND)); if (f.water) { f.water.parent?.remove(f.water); f.water.geometry?.dispose?.(); f.water.material?.dispose?.(); f.water = null; } P.group.add(m); (P.shores ||= {})[k] = f; return f;
 }
-export function build(W, { seaOf, seaDist, swellZ }, G) {
+export function* build(W, { seaOf, seaDist, swellZ }, G) {
   const P = new Place(W, 'sea', X0, [-6, -6, 6, 6], { theme: 'sea', wet: HIGHZ }), f = P.f; P.sea = SEA;
   // what the game asks of a ground, answered by the numbers of the plan
   f.z = (x, y) => bed(x, y); f.at = f.cell = () => -1; f.kind = () => 'deep'; f.hides = f.pocket = f.sunk = f.blocked = () => false; f.drop = () => null; f.K = null; f.near = new Map(); f.ramps ||= []; f.grid = () => {}; f.nav = {}; f.node = () => -1; f.flow = () => ({ D: [], next: [] }); f.way = (p, q) => ({ next: q, then: q, len: hyp(q.x - p.x, q.y - p.y), pts: [q] }); f.slide = p => p; f.x0 = BOX.sea[0]; f.x1 = BOX.sea[2]; f.chart = () => chart(); P.grassAt = () => null;
-  for (const k in SEA.lands) land(P, k); dress(P); W.commit('sea');
+  for (const k in SEA.lands) { yield* land(P, k); yield; } dress(P); yield; yield* W.committing('sea'); yield;
   const w = seaOf(f, { zone: 'sea', ox: X0, box: BOX.sea, step: 1, swell: 1, dist: dist9, bed: (x, y) => bed(x + X0, y), G }); P.group.add(w.mesh);
   P.start = { x: 7888, y: 112, yaw: 0 }; P.mood = () => 'sea'; P.name = (x, y) => { for (const [a, b, r, n] of SEA.grounds) if (hyp(x + X0 - a, y - b) < r + 2) return n[0].toUpperCase() + n.slice(1); return 'The open sea'; };
   // near a harbour the camera looks a little ahead to the shore from a little farther off, and it never looks over the edge of the coast

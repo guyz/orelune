@@ -83,3 +83,5 @@ setInterval(() => { const t = performance.now(); for (const l of WARM) if (!l.bu
 // how much is where, for tests
 SHELF.sum = () => { const o = { here: 0, card: 0, both: 0, gone: 0, own: 0 }, seen = new Set(), by = SHELF.by = {}; for (const k of PACKS.keys()) for (const l of live(k)) { if (seen.has(l)) continue; seen.add(l); const b = l.long * l.kind.BYTES_PER_ELEMENT / 1e6; if (l.own) o.own += b; if (l._a && l.buf) o.both += b; else if (l._a) { o.here += b; by[k] = (by[k] || 0) + b; } else if (l.buf) o.card += b; else o.gone += b; } for (const k in o) o[k] = Math.round(o[k]); return o; };
 if (typeof window !== 'undefined') window.SHELF = SHELF;
+// one file for whoever waits for it: thrift.js reads two of them side by side
+export const one = n => fill(n);

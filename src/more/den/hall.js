@@ -5,6 +5,7 @@ import { Place } from '../../places.js';
 import { disc, rect } from '../../terrain.js';
 import { MOOD, PLACE } from '../../game.js';
 import { pack } from '../../load.js';
+import { raise, done } from '../slow.js';
 import { LEAN } from '../../shelf.js';
 import { U } from '../../look.js';
 import { PUFF, SOFT, EMBER, STREAK } from '../../fx.js';
@@ -18,16 +19,16 @@ MOOD.denwon = { lit: [.90, .76, .70], shd: [.40, .40, .54], dim: .50, tone: [1.0
 PLACE.den = 'The Drowned Hall';
 const K0 = (kit, n) => kit[n]?.geo;
 const nm = n => n.replace('rock', 'crag'); // the world thins out what is called a rock on phones
-function build(W) {
+function* build(W) {
   const P = new Place(W, ZONE, OX, [-24, -24, 24, 26], { theme: 'choir', warp: 0, smooth: 0, tier: .55, low: -6, cool: 1, seed: 11, wet: HALL.wet, wetMax: HALL.wet, snap: [[0, 0, 13.4], [0, 0, 16.3]], out: { reach: 3.2 }, ink: {} }), f = P.f, put = (n, x, y, o) => P.put('dh_' + n, x, y, { z: 0, ...o });
-  f.lay(disc(0, 0, 16.3), { z: HALL.walk, t: 'floor', f: 'temple' }).lay(disc(0, 0, 13.35), { z: 0, t: 'snowfloor', f: 'temple' }); f.lay(rect(-2.2, -17.6, 2.2, -14.6), { z: HALL.walk, t: 'floor', f: 'temple' }); f.finish();
+  f.lay(disc(0, 0, 16.3), { z: HALL.walk, t: 'floor', f: 'temple' }).lay(disc(0, 0, 13.35), { z: 0, t: 'snowfloor', f: 'temple' }); f.lay(rect(-2.2, -17.6, 2.2, -14.6), { z: HALL.walk, t: 'floor', f: 'temple' }); yield* f.finishing();
   for (let k = 0; k < 18; k++) { const t = k * 20, q = -t * D, side = Math.min(t, 360 - t); put('ring' + (1 + k % 3), 0, 0, { r: q }); if (k) put(side < 70 ? k % 2 ? 'wall1' : 'wall2' : side < 85 ? 'wall3' : side < 105 ? 'mid' : 'low' + (1 + k % 2), 0, 0, { r: q }); put(side < 85 ? 'crag' + (1 + k % 2) : 'craglow', 0, 0, { r: q, z: side < 70 ? 8.7 : side < 85 ? 5 : side < 105 ? 3 : .9 }); if (side < 75) put('pier', 0, 0, { r: q + 10 * D }); }
   put('north', 0, 0); put('chains', 0, 0); put('gate', 0, 0);
   for (const p of HALL.pillars) put('pillar' + p.n, p.x, p.y, { r: p.t, c: p.r, h: 5 }); for (const b of HALL.lamps) { put('brazier', b.x, b.y, { r: b.x, c: b.r - .1, h: 2 }); }
   const [bell, dr1, dr2, l1, l2] = HALL.loose; put('bell', bell.x, bell.y, { r: .6, c: bell.r, h: 2.6 }); put('drums', (dr1.x + dr2.x) / 2, (dr1.y + dr2.y) / 2, { r: .4 }); P.W.block(OX + dr1.x, dr1.y, dr1.r); P.W.block(OX + dr2.x, dr2.y, dr2.r); put('rubble1', l1.x, l1.y, { c: l1.r, h: 1 }); put('rubble2', l2.x, l2.y, { c: l2.r, h: 1 }); put('lost1', 3, -14.6, { z: HALL.walk }); put('lost2', -9.4, 11.3, { z: HALL.walk });
   for (let i = 0; i < 40; i++) { const a = i / 40 * PI * 2; if (Math.abs(Math.sin(a)) < .13 && Math.cos(a) < 0) continue; W.block(OX + Math.sin(a) * 17.3, Math.cos(a) * 17.3, 1.42); } P.wall(0, -17.4, 5, .8, 0, 6); // the wall as something solid
   P.fires = HALL.lamps.map((b, i) => P.lamp(b.x, b.y, 2.5, 6.4, [1, .60, .44], 0, 'fire' + i)); P.moon = P.lamp(0, 3.0, 6.0, 12.5, [.52, .82, .92], .58, 'roof'); P.low = P.lamp(0, -13.4, 3.4, 5, [.55, .72, .82], .32, 'door');
-  P.start = { x: OX, y: -14.4, yaw: PI }; P.arena = { x: OX, y: 0, r: 15.6, z: 0 }; P.name = () => PLACE.den; P.mood = () => 'den'; P.finish(); return P;
+  P.start = { x: OX, y: -14.4, yaw: PI }; P.arena = { x: OX, y: 0, r: 15.6, z: 0 }; P.name = () => PLACE.den; P.mood = () => 'den'; yield* done(P); return P;
 }
 // a pale shaft from the hole in the roof: an open cone, brightest along its edges, with slow stripes and dust in it
 function shaft() {
@@ -41,7 +42,7 @@ export class Hall {
   constructor(G) { this.G = G; this.k = [0, 0, 0, 0]; this.lit = [0, 0, 0, 0]; this.dark = 0; this.drip = 0; }
   async raise() {
     const G = this.G, W = G.W, K = await pack(where('den_hall')); this.names = []; for (const n in K) { const q = nm(n); W.kit[q] = K[n]; this.names.push(q); }
-    this.P = W.raise(ZONE, build); if (W.later) W.later = null; G.S.add(W[ZONE]); this.coal(); this.sh = shaft(); this.sh.visible = false; G.fx.over.add(this.sh); return this.P;
+    this.P = await raise(W, ZONE, build); G.S.add(W[ZONE]); this.coal(); this.sh = shaft(); this.sh.visible = false; G.fx.over.add(this.sh); return this.P;
   }
   // the coals are pieces of their own: they glow only while the brazier burns
   coal() {

@@ -2,7 +2,7 @@
 import { rect, disc, line, poly, KIND } from '../../../terrain.js';
 import { PUFF } from '../../../fx.js';
 import { Place } from '../../../places.js';
-import { seal } from '../../../look_coast.js';
+import { done } from '../../slow.js';
 import { EDGE, BOX, QUAY, OX, HIGHZ, SPOTS, STEP } from './sea_plan.js';
 import { SHELLS, within, rim } from './isle_ground.js';
 const PI = Math.PI, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, X0 = OX.hulls, E = EDGE.hulls, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), at = k => [SPOTS[k].x - X0, SPOTS[k].y, SPOTS[k].r];
@@ -12,26 +12,26 @@ const HILL = [0, 47, 18, 11.4], onhill = (x, y) => ((x - HILL[0]) / HILL[2]) ** 
 // the slips of the shipyard: sand that falls gently to the water
 const slip = (x, y) => 1 - .15 * Math.max(0, -6.9 - (x - 37.4) * .636 - y);
 const STAIRS = [[-12.2, 24.7, 1], [9.6, 21.5, 1], [33.4, 17.5, 1], [0, 35.7, 2.6]], WALKS = [[[-31, -6.4], [33, -6.4]], [[-20.6, -6.4], [-20.6, 11.4]], [[12.4, -6.4], [12.4, 18]], [[12.4, 8], [33.4, 8]], [[33.4, 8], [33.4, 15.8]], [[-20.6, 11.4], [-41, 7.4]], [[-14.6, 15.4], [-12.2, 23]]];
-export function build(W, { seaOf }, G) {
+export function* build(W, { seaOf }, G) {
   const P = new Place(W, 'hulls', X0, BOX.hulls, { warp: .9, rough: .2, smooth: 5, seed: 31, theme: 'hulls', wet: HIGHZ, low: -6, own: SHELLS, ink: { deep: [92, 150, 178], grass: [164, 158, 106], path: [204, 182, 142], rock: [150, 136, 122], floor: [168, 152, 132], wood: [176, 146, 108] } }), f = P.f, q = QUAY.hulls, qx = (x, y) => { const m = y > q.y - .3 ? -.3 : 1; return x > q.x0 - X0 - m && x < q.x1 - X0 + m; }; // beside the quay the sand reaches under its edge, in front of it the water stays free
-  f.lay(rect(-76, -66, 76, 70), { z: -3.4, t: 'deep' });
+  yield* f.bending(); f.lay(rect(-76, -66, 76, 70), { z: -3.4, t: 'deep' });
   // the shore: sand that runs out into the water on every side but the quay
   const shore = (x, y) => { const r = rim(E, x, y); return r > 4.5 ? 1 : r > -2.4 ? 1 - (4.5 - r) * .19 : -.31 - (-2.4 - r) * 1.1; };
-  f.lay(within(E, -5.2, (x, y) => !(qx(x, y) && y < -9)), { z: shore, t: 'path', walk: false, warp: .4 }).lay(within(E, -1.5, (x, y) => !(qx(x, y) && y < -9)), { z: shore, t: 'path', walk: true, warp: .4 }).lay(within(E, 4.5), { z: 1, t: 'path', warp: .8 });
-  f.lay(poly([[33, -5], [33, -17], [36, -21], [44, -25.4], [50.4, -26], [51.4, -5]]), { z: slip, t: 'path', warp: 0 });
-  f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back), { z: 1, t: 'floor', f: 'quay', warp: 0 });
+  yield; f.lay(within(E, -5.2, (x, y) => !(qx(x, y) && y < -9)), { z: shore, t: 'path', walk: false, warp: .4 }).lay(within(E, -1.5, (x, y) => !(qx(x, y) && y < -9)), { z: shore, t: 'path', walk: true, warp: .4 }).lay(within(E, 4.5), { z: 1, t: 'path', warp: .8 });
+  yield; f.lay(poly([[33, -5], [33, -17], [36, -21], [44, -25.4], [50.4, -26], [51.4, -5]]), { z: slip, t: 'path', warp: 0 });
+  yield; f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back), { z: 1, t: 'floor', f: 'quay', warp: 0 });
   // the grass above the bank, and the hill
-  f.lay(within(E, 3.2, (x, y) => y > step(x)), { z: 2.6, t: 'grass', f: 'bank', warp: .15 });
-  f.lay(within(E, 3.2, (x, y) => onhill(x, y) < 1), { z: hill, t: 'grass', f: 'bank', warp: .15 });
-  f.lay(within(E, -.4, (x, y) => y > step(x) && rim(E, x, y) <= 3.4), { z: (x, y) => { const r = clamp((rim(E, x, y) + .4) / 3.8); return -.1 + 2.7 * r; }, t: 'path', warp: .3 });
+  yield; f.lay(within(E, 3.2, (x, y) => y > step(x)), { z: 2.6, t: 'grass', f: 'bank', warp: .15 });
+  yield; f.lay(within(E, 3.2, (x, y) => onhill(x, y) < 1), { z: hill, t: 'grass', f: 'bank', warp: .15 });
+  yield; f.lay(within(E, -.4, (x, y) => y > step(x) && rim(E, x, y) <= 3.4), { z: (x, y) => { const r = clamp((rim(E, x, y) + .4) / 3.8); return -.1 + 2.7 * r; }, t: 'path', warp: .3 });
   // the two ends of the bank run out as slopes
-  f.lay(poly([[-53, 14], [-45.4, 14], [-44.4, 27], [-54, 27]]), { z: (x, y) => 1 + 1.6 * clamp((y - 15.6) / 8.6), t: 'path', warp: .3 });
+  yield; f.lay(poly([[-53, 14], [-45.4, 14], [-44.4, 27], [-54, 27]]), { z: (x, y) => 1 + 1.6 * clamp((y - 15.6) / 8.6), t: 'path', warp: .3 });
   const PATH = [line(1.7, [-12.2, 26], [-9, 31.4], [0, 32.8], [0, 34.4]), line(1.7, [0, 37], [0, 43]), line(1.5, [0, 32.8], [4, 28], [9.6, 23]), line(1.6, [9.6, 23], [16, 25], [30, 24]), line(1.5, [33.4, 19], [30, 24]), line(1.5, [-9, 31.4], [-24, 30], [-40, 32], [-48, 24]), disc(...at('rest_hulls').slice(0, 2), 3.8, 3.1), disc(0, 44, 3.4, 2.8)]; for (const l of PATH) f.lay(l, { t: 'path', warp: .7, only: (h, k) => k === 'grass' });
   for (const [x, y, z] of STAIRS) f.ramp(x, y, 2.6, 2.8, 'n', z, z + 1.6, 'wood');
-  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); f.finish(); seal(f, Object.keys(KIND)); dress(P, f);
+  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); yield* f.finishing(); dress(P, f);
   P.start = { x: STEP.hulls[0], y: STEP.hulls[1], yaw: PI }; P.mood = () => 'hulls';
   P.name = (x, y) => y < -7.6 && Math.abs(x) < 34 ? 'The Quay of Oarsend' : hyp(x, y - 44) < 9 ? 'Heron Hill' : Math.abs(x + 4) < 14.6 && y > -1 && y < 15 ? 'The Keel Market' : x > 32 && y < 12 ? 'The Slips' : x < -30 && y < 3 ? y < -15 ? 'The Quiet Arm' : 'The Rope Walk' : 'Oarsend';
-  P.gust = [2.4, 6, 1.4]; P.tick = (Q, dt) => { for (const c of P.smoke) if ((c[3] -= dt) < 0) { c[3] = .62 + Math.random() * .3; const a = Q.focus; if (hyp(a.x - X0 - c[0], a.y - c[1]) < 19) Q.fx.one(c[0] + X0, c[1], c[2], { shape: PUFF, c: [.90, .89, .92], a: .32, add: 0, s: .28, s1: 1.3, life: 3.4, vx: .55, vy: .08, vz: .85, drag: .1, rot: Math.random() * 6, spin: .2 }); } }; P.finish(); seaOf(f, { zone: 'hulls', ox: X0, box: BOX.hulls, step: .6, swell: .6, bed: (x, y) => { const r = rim(E, x, y); return qx(x, y) && y < -8 ? -3.4 : r > -5.2 ? shore(x, y) : -3.4; }, G }); return P;
+  P.gust = [2.4, 6, 1.4]; P.tick = (Q, dt) => { for (const c of P.smoke) if ((c[3] -= dt) < 0) { c[3] = .62 + Math.random() * .3; const a = Q.focus; if (hyp(a.x - X0 - c[0], a.y - c[1]) < 19) Q.fx.one(c[0] + X0, c[1], c[2], { shape: PUFF, c: [.90, .89, .92], a: .32, add: 0, s: .28, s1: 1.3, life: 3.4, vx: .55, vy: .08, vz: .85, drag: .1, rot: Math.random() * 6, spin: .2 }); } }; yield* done(P, Object.keys(KIND)); seaOf(f, { zone: 'hulls', ox: X0, box: BOX.hulls, step: .6, swell: .6, bed: (x, y) => { const r = rim(E, x, y); return qx(x, y) && y < -8 ? -3.4 : r > -5.2 ? shore(x, y) : -3.4; }, G }); return P;
 }
 
 function dress(P, f) {

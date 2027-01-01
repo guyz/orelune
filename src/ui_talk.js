@@ -30,7 +30,7 @@ export class Likeness {
   }
   drop(q) { q.a?.mat.dispose(); q.a?.mesh.skeleton.dispose(); q.a = null; return false; }
   fail(e) { fault('portrait', e); this.c.classList.remove('on'); if (this.q) { this.bad.add(this.q.pic); this.L = this.L.filter(q => q !== this.q || this.drop(q)); } this.q = null; if (this.bad.size > 3) { this.off = 1; this.free(); } }
-  wide(P) { const n = (this.c.clientWidth || 210) * min(2, devicePixelRatio || 1) * 2; return min(W, max(360, Math.round(n / 40) * 40)); } // twice as fine as it is seen
+  wide(P) { if (!this.cw9 || !(this.cn9 = ((this.cn9 || 0) + 1) % 40)) this.cw9 = this.c.clientWidth; const n = (this.cw9 || 210) * min(2, devicePixelRatio || 1) * 2; return min(W, max(360, Math.round(n / 40) * 40)); } // twice as fine as it is seen
   spare() { const M = this.M; this.M = null; if (M) for (const k of ['g', 'f', 'm', 'b1', 'b2', 'b3', 'b4', 'sh', 'dz', 'sun']) M[k].dispose(); }
   free() { for (const q of this.L) this.drop(q); this.L = []; this.of = null; this.spare(); }
   // ---------- with every picture of the game ----------

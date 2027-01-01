@@ -49,7 +49,9 @@ export class Folk {
   }
   put(k) {
     const G = this.G, i = PEOPLE[k]; if (G.people[k]) return; const a = new Actor(G.models[i.model], i.scale, .62), here = G.W.zone === 'land' && !this.hush && !G.film; Object.assign(a, { kb: new T.Vector3(), want: new T.Vector3(), r: .42, home: { x: i.x, y: i.y, yaw: i.yaw || 0 }, who: k, info: i }); a.shade = G.fx.decal('shade', i.x, i.y, .6, { c: [.06, .03, .12, .30], fade: .01 }); a.feel?.('calm'); a.pos.set(i.x, i.y, G.W.z(i.x, i.y)); a.yaw = a.home.yaw; G.S.add(a.root); G.people[k] = a; a.away = !here; a.root.visible = a.shade.m.visible = here;
-    const P = G.ui.pics; if (P?.big && !P.big[k]) part('faces', () => { const q = face(G, i.model, { scale: i.scale }); if (q) { P[k] = q.small; P.big[k] = q.big; } });
+  }
+  // the portrait is painted when she first speaks with somebody: painted for everybody who comes into view, it stopped the walk through the town
+  face9(k) { const G = this.G, i = PEOPLE[k], P = G.ui.pics; if (G.models[i.model] && P?.big && !P.big[k]) part('faces', () => { const q = face(G, i.model, { scale: i.scale }); if (q) { P[k] = q.small; P.big[k] = q.big; } });
   }
   drop(k) {
     const G = this.G, a = G.people[k], m = PEOPLE[k].model; if (!a) return; delete G.people[k]; G.S.remove(a.root); if (a.shade) G.fx.drop(a.shade); a.gone = 1; a.mat?.dispose(); a.mesh?.skeleton?.dispose(); G.models[m]?.geo.dispose(); delete G.models[m];
@@ -57,6 +59,6 @@ export class Folk {
   }
   // ---------- what they say ----------
   talk(k) {
-    const G = this.G, s = this.town.w, n = (s.said ||= {})[k] || 0, own = TOWN[k], late = AFTER[k] && G.save.more?.cold?.done && !(s.late ||= {})[k]; if (late) s.late[k] = 1; else s.said[k] = n + 1; G.save.met[k] = (G.save.met[k] || 0) + 1; G.ui.dialog(late ? AFTER[k] : own[n % own.length], null, G, G.people[k]);
+    this.face9(k); const G = this.G, s = this.town.w, n = (s.said ||= {})[k] || 0, own = TOWN[k], late = AFTER[k] && G.save.more?.cold?.done && !(s.late ||= {})[k]; if (late) s.late[k] = 1; else s.said[k] = n + 1; G.save.met[k] = (G.save.met[k] || 0) + 1; G.ui.dialog(late ? AFTER[k] : own[n % own.length], null, G, G.people[k]);
   }
 }

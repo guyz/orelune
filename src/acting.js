@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import { clamp, lerp, ss, damp, wrap, K, CARRY } from './rig.js';
+import { Actor, clamp, lerp, ss, damp, wrap, K, CARRY } from './rig.js';
 import { ACTS } from './acting_moves.js';
 import { shape, WHO, gestureFor } from './acting_folk.js';
 import { drawn } from './look.js';
@@ -279,7 +279,7 @@ const react = dt => {
   if (a.edge && !a.hop && !a.act && !quiet() && !G.ui.talking) { const E = a.edge, to = sin(a.yaw) * E.nx - cos(a.yaw) * E.ny; if (!me.edge && me.fast > 2.6 && to > .35 && hyp(G.inp.x, G.inp.y) < .3 && G.time - (me.teeter ?? -9) > 5) { me.teeter = G.time; g.play('teeter', { tag: 'hit' }); feel(a, 'shock', 1.2); } if (hyp(G.inp.x, G.inp.y) < .3) me.edge = 1; } else me.edge = 0; me.fast = Math.max(v, (me.fast || 0) - dt * 9);
   if (a.hop) me.fall = Math.max(me.fall || 0, a.hop.z0 - a.hop.z1); else if (me.fall && !a.act) { if (me.fall > 3.5 && v < 1 && !quiet()) g.play('shakeoff', { tag: 'hit' }); me.fall = 0; }
 };
-export const init = g => { G = g; hook(g); hook2(g); tick(g, 0); };
+export const init = g => { G = g; Actor.calm = () => !quiet(); hook(g); hook2(g); tick(g, 0); };
 export { ACTS, WHO, say, chat, me };
 export const tick = (g, dt) => {
   const a = g.a, L = legs(a); gest(a); for (const k in g.people) gest(g.people[k]); if (!dt) return; greeted -= dt; L.locked = Math.max(0, (L.locked || 0) - dt); feelGround(a, dt); const il = g.people.iseul; if (il?.legs && il.root.visible) feelGround(il, dt);

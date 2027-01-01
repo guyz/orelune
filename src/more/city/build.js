@@ -18,7 +18,7 @@ export function dye(kit, from, to, tones) {
   for (const [mat, hex] of Object.entries(tones)) { const id = MATS.indexOf(mat), L = [].concat(hex).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255 * top)); let sum = 0, k = 0; for (let i = 0; i < n; i++) if (M.array[i * ms] === id) { sum += c[i * s] * .3 + c[i * s + 1] * .59 + c[i * s + 2] * .11; k++; } if (!k) continue; const avg = sum / k; for (let i = 0; i < n; i++) if (M.array[i * ms] === id) { const l = (c[i * s] * .3 + c[i * s + 1] * .59 + c[i * s + 2] * .11) / avg, q = L[Math.abs(c[i * s] * 7 + c[i * s + 2] * 13) * (top === 1 ? 255 : 1) % 97 * L.length / 97 | 0], b = .35 + .65 * l; for (let j = 0; j < 3; j++) c[i * s + j] = Math.min(top, q[j] * b); } }
   g.setAttribute('col', new T.BufferAttribute(c, s, C.normalized)); kit[to] = { ...kit[from], geo: g };
 }
-export function build(G, L, ground) {
+export function* build(G, L, ground) {
   const W = G.W, rnd = dice(411), rr = (a, b) => a + (b - a) * rnd(), pick = a => a[rnd() * a.length | 0], tall = [], fires = [], smoke = [], spots = {}, lampAt = (x, y, z, r = 5, i = .6, tag = 'paper', c = [1, .62, .28]) => W.lamps.land.push({ x, y, z, r, c, i, tag });
   const P = (n, x, y, o = {}) => { if (!W.kit[n]) { (W.missing ||= new Set()).add(n); return null; } return L.put(n, x, y, { z: ground.at(x, y), ...o }); };
   const wide = (x, y, r, w, d) => { const n = Math.max(1, Math.round((w - d) / (d * .7)) + 1), c = Math.cos(r), s = Math.sin(r); for (let i = 0; i < n; i++) { const u = n > 1 ? -(w - d) / 2 + (w - d) * i / (n - 1) : 0; W.block(x + c * u, y + s * u, d / 2); } };
@@ -34,9 +34,9 @@ export function build(G, L, ground) {
   // trees and bushes strewn over a rectangle, where nothing else needs the ground
   const strew = (kinds, x0, y0, x1, y1, gap, s = 1, r = 1.2, wild = 0) => { for (let y = y0 + gap / 2; y < y1; y += gap) for (let x = x0 + gap / 2; x < x1; x += gap) { const a = x + rr(-.32, .32) * gap, b = y + rr(-.32, .32) * gap; if (rnd() < wild || !W.free(a, b, r) || !clear9(a, b, r)) continue; const n = pick(kinds); if (/^(bush|flower|reeds|lily|rock|haystack)/.test(n)) P(W.kit[n] ? n : n + (1 + (rnd() * 2 | 0)), a, b, { s: s * rr(.85, 1.2), r: rr(0, 6.28) }); else tree(n, a, b, s); } }, clear9 = (x, y, r) => { for (let i = 0; i < 6; i++) if (!ground.bare(x + Math.cos(i * PI / 3) * r, y + Math.sin(i * PI / 3) * r)) return false; return ground.bare(x, y); };
   const tool = { W, L, G, ground, rnd, rr, pick, P, thing, wide, lamp, round, flag, seat, bench, rim, row, tree, strew, clear, lampAt, tall, fires, smoke, spots, T_: PLAN.TOWN, QY: PLAN.QUAY };
-  for (const [n, x, y, s, tone] of PLAN.HOUSES) { const [w, d, oy, h] = PLAN.SIZE[n]; if (tone) dye(W.kit, n, n + '_' + tone, TONES[tone]); P(tone && W.kit[n + '_' + tone] ? n + '_' + tone : n, x, y, { s, z: ground.at(x, y) - .02 }); W.box(x, y + oy * s, w * s, d * s); W.buildings.push([x, y + oy * s, w * s, d * s]); tall.push({ x, y: y + oy * s, w: w * s, d: d * s, h: h * s }); lampAt(x - w * .22 * s, y - d * s / 2 - .8, ground.at(x, y) + 2, 5, .7); lampAt(x + w * .28 * s, y - d * s / 2 - .8, ground.at(x, y) + 2, 4.5, .55); }
+  for (const [n, x, y, s, tone] of PLAN.HOUSES) { yield; const [w, d, oy, h] = PLAN.SIZE[n]; if (tone) dye(W.kit, n, n + '_' + tone, TONES[tone]); P(tone && W.kit[n + '_' + tone] ? n + '_' + tone : n, x, y, { s, z: ground.at(x, y) - .02 }); W.box(x, y + oy * s, w * s, d * s); W.buildings.push([x, y + oy * s, w * s, d * s]); tall.push({ x, y: y + oy * s, w: w * s, d: d * s, h: h * s }); lampAt(x - w * .22 * s, y - d * s / 2 - .8, ground.at(x, y) + 2, 5, .7); lampAt(x + w * .28 * s, y - d * s / 2 - .8, ground.at(x, y) + 2, 4.5, .55); }
   dye(W.kit, 'hedgeC', 'cg_hedge', TONES.green);
-  for (const f of [works, square, docks, craft, yard, garden, canal, orchards, border, lanes]) f(tool); return tool;
+  for (const f of [works, square, docks, craft, yard, garden, canal, orchards, border, lanes]) { yield; f(tool); } return tool;
 }
 // ================ stairs, bridges, edges ================
 function works({ W, P, rim, lampAt, seat }) {

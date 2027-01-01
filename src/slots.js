@@ -41,7 +41,7 @@ export class Slots {
   // right after a picture has been drawn, when the journey has been written down since the last one, and never in a fight
   look() {
     const G = this.G, t = performance.now(); if (SLOT.n === this.seen || t - this.shotAt < 45e3 || !ok(SLOT.i) || !G.playing || G.film || G.cine || G.lost || G.ui.menu || G.ui.talking || G.fightT > 0 || G.fade > .02 || G.a.dead) return; this.shotAt = t; this.seen = SLOT.n; const paper = () => this.c ||= Object.assign(document.createElement('canvas'), { width: W, height: H });
-    if (LEAN) { if (EASE.plain) return; paper().getContext('2d', { willReadFrequently: true }).putImageData(G.P.snap(W, H), 0, 0); put(PIC(SLOT.i), this.c.toDataURL('image/jpeg', .8)); return; } // Safari's way from the card into a picture is best left alone
+    if (LEAN) { if (EASE.plain) return; const i = SLOT.i; G.P.snap(W, H).then(d => { if (i !== SLOT.i || SLOT.off) return; paper().getContext('2d', { willReadFrequently: true }).putImageData(d, 0, 0); put(PIC(i), this.c.toDataURL('image/jpeg', .8)); }).catch(e => fault('small picture', e)); return; } // Safari's way from the card into a picture is best left alone
     const v = G.P.r.domElement, i = SLOT.i, w = Math.min(v.width, v.height * W / H) * .72, h = w * H / W;
     createImageBitmap(v, (v.width - w) / 2, (v.height - h) / 2, w, h, { resizeWidth: W, resizeHeight: H, resizeQuality: 'medium' }).then(b => { const c = paper(), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); if (i === SLOT.i && !SLOT.off) put(PIC(i), c.toDataURL('image/webp', .75)); }).catch(e => fault('small picture', e));
   }

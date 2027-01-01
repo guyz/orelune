@@ -1,7 +1,7 @@
 // Tithe Rock: a rock of dark columns, white with birds. A small quay in the south, then three steps of four each, with rope ladders between them, and the round with the top nest on the highest.
 import { rect, disc, line, poly, KIND } from '../../../terrain.js';
 import { Place } from '../../../places.js';
-import { seal } from '../../../look_coast.js';
+import { done } from '../../slow.js';
 import { PETAL } from '../../../fx.js';
 import { EDGE, BOX, QUAY, OX, HIGHZ, NEST, SPOTS, STEP } from './sea_plan.js';
 import { STONE, within, rim, ladder } from './isle_ground.js';
@@ -11,33 +11,33 @@ const PI = Math.PI, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, X0 = OX.ti
 // the front of the second and the third step: how far north the rock begins at each x
 const f5 = x => 6.2 + 1.5 * sin(x * .16 + .6) + .7 * sin(x * .43) + (x < -26 ? (-26 - x) * .5 : 0) - 1.2 * Math.exp(-((x - 24) ** 2) / 40), f9 = x => 20 + 1.3 * sin(x * .14 + 2) + .6 * sin(x * .5 + 1) - 4.6 * Math.exp(-((x - 22) ** 2) / 46);
 const N = [NEST[0] - X0, NEST[1]], R13 = [1, 43.5, 14.4];
-export function build(W, { seaOf }, G) {
+export function* build(W, { seaOf }, G) {
   const P = new Place(W, 'tithe', X0, BOX.tithe, { warp: .9, rough: .2, smooth: 5, seed: 77, theme: 'tithe', wet: HIGHZ, low: -6, own: STONE, ink: { deep: [92, 150, 178], grass: [138, 148, 108], path: [170, 165, 152], rock: [96, 104, 118], floor: [150, 148, 142] } }), f = P.f, q = QUAY.tithe;
-  f.lay(rect(-64, -60, 64, 88), { z: -3.4, t: 'deep' });
+  yield* f.bending(); f.lay(rect(-64, -60, 64, 88), { z: -3.4, t: 'deep' });
   // foot of the rock under water, then the first step with the quay
-  f.lay(within(E, -2.2, (x, y) => y > -21.5 || x < -17 || x > 17), { z: (x, y) => -3.4 + 2.2 * clamp((rim(E, x, y) + 2.2) / 2.2), t: 'rock', f: 'foot', walk: false, warp: .5 });
-  f.lay(within(E, 0), { z: 1, t: 'rock', f: 'sea', warp: .7 }).lay(within(E, 2.6, (x, y) => y > -16 && (x < -7 || x > 11) && y < 6), { t: 'grass', warp: 1.6 });
-  f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back + 1), { z: 1, t: 'floor', f: 'quay', warp: 0 });
+  yield; f.lay(within(E, -2.2, (x, y) => y > -21.5 || x < -17 || x > 17), { z: (x, y) => -3.4 + 2.2 * clamp((rim(E, x, y) + 2.2) / 2.2), t: 'rock', f: 'foot', walk: false, warp: .5 });
+  yield; f.lay(within(E, 0), { z: 1, t: 'rock', f: 'sea', warp: .7 }).lay(within(E, 2.6, (x, y) => y > -16 && (x < -7 || x > 11) && y < 6), { t: 'grass', warp: 1.6 });
+  yield; f.lay(rect(q.x0 - X0, q.y, q.x1 - X0, q.y + q.back + 1), { z: 1, t: 'floor', f: 'quay', warp: 0 });
   // the steps
-  f.lay(within(E, 5, (x, y) => y > f5(x)), { z: 5, t: 'rock', f: 'col', warp: .6 }).lay(within(E, 7.4, (x, y) => y > f5(x) + 3), { t: 'grass', warp: 1.8 });
-  f.lay(within(E, 9.8, (x, y) => y > f9(x)), { z: 9, t: 'rock', f: 'col', warp: .6 }).lay(within(E, 11.6, (x, y) => y > f9(x) + 2.6), { t: 'grass', warp: 1.6 });
+  yield; f.lay(within(E, 5, (x, y) => y > f5(x)), { z: 5, t: 'rock', f: 'col', warp: .6 }).lay(within(E, 7.4, (x, y) => y > f5(x) + 3), { t: 'grass', warp: 1.8 });
+  yield; f.lay(within(E, 9.8, (x, y) => y > f9(x)), { z: 9, t: 'rock', f: 'col', warp: .6 }).lay(within(E, 11.6, (x, y) => y > f9(x) + 2.6), { t: 'grass', warp: 1.6 });
   // the highest step: the round, and behind it the rock on which the nest lies
-  f.lay({ b: [-22, 26, 24, 69], in: (x, y) => hyp(x - R13[0], y - R13[1]) < R13[2] || hyp(x - N[0], (y - N[1]) * 1.05) < 7 || Math.abs(x - 1) < 9 && y > 50 && y < 62 }, { z: 13, t: 'rock', f: 'col', warp: .5 }).lay(disc(1, 43.5, 10.6, 9.6), { t: 'path', warp: 1.6 });
+  yield; f.lay({ b: [-22, 26, 24, 69], in: (x, y) => hyp(x - R13[0], y - R13[1]) < R13[2] || hyp(x - N[0], (y - N[1]) * 1.05) < 7 || Math.abs(x - 1) < 9 && y > 50 && y < 62 }, { z: 13, t: 'rock', f: 'col', warp: .5 }).lay(disc(1, 43.5, 10.6, 9.6), { t: 'path', warp: 1.6 });
   // towers behind the nest and at the sides, nobody stands on them
   for (const [x, y, a, b, z] of [[-8.6, 64.4, 4.6, 3.6, 17.2], [10.8, 64, 4.4, 3.8, 16.4], [-15.6, 58, 3.4, 4, 14.6], [18, 57, 3, 3.6, 13.8]]) f.lay(disc(x, y, a, b), { z, t: 'rock', f: 'col', walk: false, warp: .8 });
   // a cleft in the second step, open to the south: a rope bridge leads over it, below lies a quiet corner
-  f.lay(poly([-5.9, 17], [-2.6, 17], [-2.5, 22], [-3.0, 26.4], [-4.6, 27], [-5.6, 25], [-5.7, 21]), { z: 5, t: 'rock', f: 'col', warp: .25 });
+  yield; f.lay(poly([-5.9, 17], [-2.6, 17], [-2.5, 22], [-3.0, 26.4], [-4.6, 27], [-5.6, 25], [-5.7, 21]), { z: 5, t: 'rock', f: 'col', warp: .25 });
   // paths, trodden to the bare ground
   const PATH = [line(2, [0, -19], [4, -8], [6, 2]), line(1.6, [-8, -17], [-15, -10], [-18.4, -8.4]), line(1.5, [6, 9], [-2, 13], [-12, 16]), line(1.5, [6, 9], [14, 9.4], [22, 9.6]), line(1.5, [-12, 23], [-6.4, 23.6], [-1.8, 23.6], [4, 25.4]), line(1.4, [-12, 24], [-20, 27]), line(1.4, [5, 25], [18, 28], [22, 40], [20, 50]), line(1.4, [-20, 28], [-22, 40], [-18, 50]), disc(...at('rest_tithe').slice(0, 2), 4.2, 3.4)]; for (const l of PATH) f.lay(l, { t: 'path', warp: .7, only: (h, k) => k === 'grass' || k === 'rock' });
   // rope ladders: [x, height at the foot]. The cliff steps back for each of them
   const up = (x, y, z, F) => { f.lay(rect(x - 1.2, y - 1.8, x + 1.2, y + 1.8), { z, t: 'rock', warp: 0 }).lay(rect(x - 2.4, y + 1.7, x + 2.4, y + 4), { z: z + 4, t: 'path', f: 'col', warp: 0 }).lay(rect(x - 1.8, y - 4.4, x + 1.8, y - 1.7), { z, t: 'path', warp: 0 }); ladder(P, x, y, z); };
   up(6, f5(6) + .5, 1); up(-23.4, f5(-23.4) + .5, 1); up(-12, f9(-12) + .5, 5); up(24.6, f9(24.6) + .6, 5); up(4, 28.4, 9);
   const BR = f.plat(-6.0, 22.6, -2.1, 24.5, (x, y) => 9.02 - .34 * sin(PI * clamp((x + 6) / 3.9)), 'sn', { thick: .3 });
-  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); f.finish(); seal(f, Object.keys(KIND)); dress(P, f);
+  P.dirt = (x, y) => PATH.some(l => l.in(x, y)); yield* f.finishing(); dress(P, f);
   P.start = { x: STEP.tithe[0], y: STEP.tithe[1], yaw: PI }; P.mood = () => 'tithe';
   P.name = (x, y) => { const z = P.z(x, y); return hyp(x - 1, y - 43.5) < 15 || y > 54 && z > 11 ? 'The Top Nest' : x < -13 && z > 7 ? 'The Hawk Ledges' : x > 13 && y < 16 && z > 3 ? 'The Lower Nests' : y < 5 && z < 3 ? y < -13 ? 'The Quay of Tithe Rock' : 'The Lee' : 'Tithe Rock'; };
   P.gust = [5, 9, 2.2]; P.tick = (Q, dt) => { // loose down drifts over the round, always the same way
-    const a = Q.focus; if (hyp(a.x - X0 - 1, a.y - 46) > 26 || Math.random() > dt * 9) return; const x = X0 - 15 + Math.random() * 26, y = 32 + Math.random() * 30; Q.fx.one(x, y, 13.2 + Math.random() * 1.6, { shape: PETAL, c: Math.random() < .7 ? [.95, .95, .92] : [.80, .84, .88], s: .06 + Math.random() * .08, life: 4 + Math.random() * 3, vx: 1.5 + Math.random(), vy: .3, vz: .12, sway: .7, spin: Math.random() * 3 - 1.5, add: 0, fadeIn: 5, a: .95 }); }; P.finish(); seaOf(f, { zone: 'tithe', ox: X0, box: BOX.tithe, step: .6, swell: .75, bed: () => -3.4, G }); return P;
+    const a = Q.focus; if (hyp(a.x - X0 - 1, a.y - 46) > 26 || Math.random() > dt * 9) return; const x = X0 - 15 + Math.random() * 26, y = 32 + Math.random() * 30; Q.fx.one(x, y, 13.2 + Math.random() * 1.6, { shape: PETAL, c: Math.random() < .7 ? [.95, .95, .92] : [.80, .84, .88], s: .06 + Math.random() * .08, life: 4 + Math.random() * 3, vx: 1.5 + Math.random(), vy: .3, vz: .12, sway: .7, spin: Math.random() * 3 - 1.5, add: 0, fadeIn: 5, a: .95 }); }; yield* done(P, Object.keys(KIND)); seaOf(f, { zone: 'tithe', ox: X0, box: BOX.tithe, step: .6, swell: .75, bed: () => -3.4, G }); return P;
 }
 function dress(P, f) {
   const put = (n, x, y, o = {}) => P.put('tr_' + n, x, y, o), R = (x, y, z, r, k, c = [1, .70, .38], t = 'cloth') => P.lamp(x, y, z, r, c, k, t), COL = ['col1', 'col2', 'col3', 'col4'], SEAC = ['sea1', 'sea2'], onq = (x, y) => y < -21 && Math.abs(x) < 16, near = (x, y) => (P.ladders || []).some(([a, b]) => Math.abs(x - a) < 1.5 && Math.abs(y - b) < 2.4), sits = P.sits = [], air = P.air = []; let n = 0; P.birdsit = 'tr_bird'; P.birdfly = 'tr_birdfly';

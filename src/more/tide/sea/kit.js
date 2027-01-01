@@ -15,6 +15,6 @@ export function many(G, name, n, mat = 'plain') {
   const k = KIT[name]; if (!k) return null; const g0 = k.geo, copy = () => { const g = new T.BufferGeometry(); for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); g.boundingSphere = g0.boundingSphere; g.boundingBox = g0.boundingBox; return g; }, g = copy(); g.setIndex(g0.index); const tint = new T.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); g.setAttribute('iTint', tint);
   const m = new T.InstancedMesh(g, G.W.mats[mat], n); m.name = 'home:' + name; levels(m); const sg = copy(); sg.setIndex(lite(g0, .07)); sg.setAttribute('iTint', tint); const w = new T.InstancedMesh(sg, G.W.mats[mat], 0); w.instanceMatrix = m.instanceMatrix; w.count = n; w.layers.set(1); m.userData.shade = w; m.userData.tint = tint; return m;
 }
-// the painter keeps a list of everything it draws and looks through the whole town when that list is old. New pieces enter themselves
-export function enter(G, m) { const S = G.P.skins; if (!S) return; const e = S.find(e => e.m === m.material && e.q.isInstancedMesh && e.ok); if (e) for (const q of [m, m.userData.shade]) S.push({ q, m: e.m, t: e.t, ok: 1, low: false }); G.P.open = -1; }
-export function drop(G, m) { const S = G.P.skins, L = [m, m.userData.shade]; if (S) for (let i = S.length - 1; i >= 0; i--) if (L.includes(S[i].q)) S.splice(i, 1); for (const q of L) if (q) { q.parent?.remove(q); q.dispose(); } }
+// the painter (skin_list.js) finds new pieces by itself and forgets those that are gone
+export function enter() { }
+export function drop(G, m) { for (const q of [m, m.userData.shade]) if (q) { q.parent?.remove(q); q.dispose(); } }
